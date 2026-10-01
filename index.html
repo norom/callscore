@@ -22,6 +22,7 @@
     <button class="bar-btn" id="fullscreenBtn" title="Full screen" aria-label="Full screen">⛶</button>
     <button class="bar-btn" id="swapBtn" title="Change ends" aria-label="Change ends">⇄</button>
     <button class="bar-btn bar-btn--mic" id="voiceBtn" data-mic="none">Voice</button>
+    <button class="bar-btn" id="endBtn" hidden>End match</button>
     <button class="bar-btn" id="newBtn">New match</button>
   </header>
 
@@ -35,7 +36,12 @@
       </dl>
     </section>
 
-    <div class="net"><span class="net-badge" id="netBadge"></span></div>
+    <div class="net">
+      <div class="net-stack">
+        <span class="net-result" id="netResult" hidden></span>
+        <span class="net-badge" id="netBadge"></span>
+      </div>
+    </div>
 
     <span class="score score-probe" id="scoreProbe" aria-hidden="true">AD</span>
 

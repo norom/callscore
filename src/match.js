@@ -111,6 +111,18 @@ export function undo(points) {
   return points.slice(0, -1);
 }
 
+/**
+ * The result as it is written down: the games of each set, in order. A match
+ * stopped before it was decided still has a result, so the set in progress
+ * counts once a game has been won in it; the points of an unfinished game do not.
+ */
+export function setScores(state) {
+  const { A, B } = state.games;
+  const sets = state.completedSets.map((set) => ({ ...set }));
+
+  return A + B > 0 ? [...sets, { A, B }] : sets;
+}
+
 /** The text shown in a team's point slot: "0", "15", "30", "40", "AD",
  *  or a plain count during a tie-break. */
 export function pointLabel(state, team) {

@@ -1,9 +1,10 @@
 /**
  * Local persistence.
  *
- * Only the point list, who served first, the format and which way round the
- * board is are stored — everything else on the scoreboard is derived, so this
- * stays small and cheap to write on every point. Storage is treated as untrusted: a courtside phone that half-wrote a
+ * Only the point list, who served first, the format, which way round the
+ * board is and whether the match was ended by hand are stored — everything else
+ * on the scoreboard is derived, so this stays small and cheap to write on every
+ * point. Storage is treated as untrusted: a courtside phone that half-wrote a
  * value or has storage blocked must still show a working scoreboard.
  */
 
@@ -21,6 +22,7 @@ export const EMPTY = Object.freeze({
   format: TENNIS,
   swapped: false,
   autoEnds: false,
+  ended: false,
 });
 
 /**
@@ -83,6 +85,7 @@ function parse(raw) {
     format: parseFormat(data.format),
     swapped: data.swapped === true,
     autoEnds: data.autoEnds === true,
+    ended: data.ended === true,
   };
 }
 
@@ -113,9 +116,14 @@ export function createStore(storage, key = KEY) {
       write({ ...read(), autoEnds });
     },
 
+    /** The players stopped before the score decided it, and that is the result. */
+    saveEnded(ended) {
+      write({ ...read(), ended });
+    },
+
     /** A new match: no points yet, and the team that serves the first game. */
     startMatch(firstServer) {
-      write({ ...read(), points: [], firstServer });
+      write({ ...read(), points: [], firstServer, ended: false });
     },
   };
 }

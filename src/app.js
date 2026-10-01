@@ -2,7 +2,7 @@
  * Wiring: touch and voice in, scoreboard out, everything persisted.
  */
 
-import { derive, addPoint, pointLabel } from "./match.js";
+import { derive, addPoint, pointLabel, setScores } from "./match.js";
 import { deriveAmericano, addAmericanoPoint, americanoLabel } from "./americano.js";
 import { createStore } from "./storage.js";
 import { createSession, commit, undo } from "./session.js";
@@ -17,6 +17,7 @@ const saved = store.load();
 let format = saved.format;
 let swapped = saved.swapped;
 let autoEnds = saved.autoEnds;
+let ended = saved.ended;
 let session = createSession(saved);
 
 const ui = createUI({
@@ -25,6 +26,7 @@ const ui = createUI({
   onNewMatch: newMatch,
   onSwap: swapSides,
   onAutoEnds: setAutoEnds,
+  onEnd: setEnded,
 });
 
 /**
@@ -65,19 +67,45 @@ function view() {
     };
   }
 
+  if (state.matchOver || ended) return resultView(state);
+
   return {
     labels: { A: pointLabel(state, "A"), B: pointLabel(state, "B") },
     stats: { sets: state.setsWon, games: state.games },
     advantage: state.advantage,
-    server: state.matchOver ? null : serverAt(session.points, session.firstServer),
+    server: serverAt(session.points, session.firstServer),
     swapped: sidesSwapped(),
-    badge: state.matchOver
-      ? `Team ${state.winner} wins`
-      : state.tieBreak
-        ? "Tie-break"
-        : "",
-    status: state.matchOver ? "Match complete" : "Best of 3",
-    locked: state.matchOver,
+    badge: state.tieBreak ? "Tie-break" : "",
+    status: "Best of 3",
+    locked: false,
+    end: "end",
+  };
+}
+
+/**
+ * A match that is over, by the score or because the players stopped: the big
+ * numbers become the sets, and the games of each set are written between them.
+ * A match stopped early has no winner to announce, only a score.
+ */
+function resultView(state) {
+  const flipped = sidesSwapped();
+  const [left, right] = flipped ? ["B", "A"] : ["A", "B"];
+
+  return {
+    labels: { A: String(state.setsWon.A), B: String(state.setsWon.B) },
+    stats: null,
+    // Left-hand team first, so the line reads the way the board is standing.
+    result: setScores(state).map((set) => `${set[left]}:${set[right]}`),
+    advantage: null,
+    server: null,
+    swapped: flipped,
+    badge: state.matchOver ? `Team ${state.winner} wins` : "",
+    status: state.matchOver ? "Match complete" : "Match ended",
+    locked: true,
+    // Undo takes back the point that decided a match. One stopped by hand has
+    // Resume for that, and a point quietly missing afterwards would be a surprise.
+    undoLocked: !state.matchOver,
+    end: state.matchOver ? null : "resume",
   };
 }
 
@@ -95,7 +123,7 @@ function added(before, after) {
 
 /** Every change to the match, from a finger or a voice, goes through here. */
 function apply(next) {
-  if (next === session) return;
+  if (next === session || ended) return;
 
   const before = session.points;
   session = next;
@@ -135,10 +163,22 @@ function setAutoEnds(on) {
   show();
 }
 
+/**
+ * Stop here and call it the result — or, tapped by mistake, carry on. Nothing
+ * is lost either way: the points stay as they are, only the board is frozen.
+ */
+function setEnded(on) {
+  ended = on;
+  store.saveEnded(on);
+  syncVoiceEnabled();
+  show();
+}
+
 function newMatch(chosen, firstServer) {
   format = chosen;
   session = createSession({ points: [], firstServer });
   swapped = false;
+  ended = false;
   store.saveSwapped(false);
 
   store.saveFormat(format);
@@ -172,10 +212,15 @@ function logLine(entry) {
   return `${clock(entry.t)}  ${entry.action.padEnd(14)} «${entry.text}»${heard}${level}`;
 }
 
+/**
+ * Americano counts plain points with no server to call them, so it stays on
+ * touch. A match that was ended is a result, and a result does not take calls.
+ */
+const voiceOn = () => !isAmericano() && !ended;
+
 const voice = createVoice({
   now: () => Date.now(),
-  // Americano counts plain points with no server to call them; it stays on touch.
-  isEnabled: () => !isAmericano(),
+  isEnabled: voiceOn,
   getMatch: () => session,
   commit: (points) => apply(commit(session, points)),
   undo: () => apply(undo(session)),
@@ -188,7 +233,7 @@ const voice = createVoice({
 });
 
 function syncVoiceEnabled() {
-  callNative("setVoiceEnabled", !isAmericano());
+  callNative("setVoiceEnabled", voiceOn());
 }
 
 const parse = (json) => {

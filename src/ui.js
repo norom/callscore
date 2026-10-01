@@ -24,9 +24,11 @@ export function createUI(handlers) {
     serveA: el("serveA"),
     serveB: el("serveB"),
     badge: el("netBadge"),
+    result: el("netResult"),
     btnA: el("btnA"),
     btnB: el("btnB"),
     btnUndo: el("btnUndo"),
+    endBtn: el("endBtn"),
     newBtn: el("newBtn"),
     swapBtn: el("swapBtn"),
     autoEnds: el("autoEnds"),
@@ -81,10 +83,17 @@ export function createUI(handlers) {
     nodes.sideB.classList.toggle("side--advantage", view.advantage === "B");
 
     setBadge(view.badge);
+    renderResult(view.result);
 
     nodes.btnA.disabled = view.locked;
     nodes.btnB.disabled = view.locked;
+    nodes.btnUndo.disabled = Boolean(view.undoLocked);
     nodes.format.textContent = view.status;
+
+    // Offered only where there is a match to stop or to take up again.
+    nodes.endBtn.hidden = !view.end;
+    nodes.endBtn.dataset.end = view.end || "";
+    nodes.endBtn.textContent = view.end === "resume" ? "Resume" : "End match";
 
     fitScores();
   }
@@ -129,10 +138,31 @@ export function createUI(handlers) {
   }
 
   function overflowsVertically() {
-    return (
-      nodes.sideA.scrollHeight > nodes.sideA.clientHeight + 1 ||
-      nodes.sideB.scrollHeight > nodes.sideB.clientHeight + 1
+    return [nodes.sideA, nodes.sideB].some(
+      (side) => side.scrollHeight > side.clientHeight + 1 || spillsUpwards(side),
     );
+  }
+
+  /**
+   * A centred column that is too tall spills out of the top as much as the
+   * bottom, and nothing scrolls upwards, so that half has to be looked for.
+   */
+  function spillsUpwards(side) {
+    const ceiling = side.getBoundingClientRect().top + parseFloat(getComputedStyle(side).paddingTop);
+
+    return side.firstElementChild.getBoundingClientRect().top < ceiling - 1;
+  }
+
+  /**
+   * The games of each set, written across the net once the match is over. The
+   * fields make room for the line, so the numbers above it are never under it.
+   */
+  function renderResult(sets = []) {
+    const shown = sets.length > 0;
+
+    nodes.result.textContent = sets.join(" ");
+    nodes.result.hidden = !shown;
+    nodes.board.classList.toggle("board--result", shown);
   }
 
   let badgeText = "";
@@ -308,6 +338,7 @@ export function createUI(handlers) {
   nodes.btnB.addEventListener("click", () => handlers.onPoint("B"));
   nodes.btnUndo.addEventListener("click", () => handlers.onUndo());
 
+  nodes.endBtn.addEventListener("click", () => handlers.onEnd(nodes.endBtn.dataset.end === "end"));
   nodes.newBtn.addEventListener("click", confirmNewMatch);
   nodes.swapBtn.addEventListener("click", () => handlers.onSwap());
   nodes.autoEnds.addEventListener("change", () => handlers.onAutoEnds(nodes.autoEnds.checked));

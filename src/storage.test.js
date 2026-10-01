@@ -160,3 +160,22 @@ test("an americano target that is not a sensible number falls back to the defaul
     assert.deepEqual(loaded.format, { kind: "americano", target: 24 }, raw);
   }
 });
+
+test("a match ended by hand is still ended after a reload", () => {
+  const storage = fakeStorage();
+  assert.equal(createStore(storage).load().ended, false);
+
+  createStore(storage).saveEnded(true);
+
+  assert.equal(createStore(storage).load().ended, true);
+});
+
+test("starting a match clears the end of the one before", () => {
+  const storage = fakeStorage();
+  const store = createStore(storage);
+
+  store.saveEnded(true);
+  store.startMatch("A");
+
+  assert.equal(createStore(storage).load().ended, false);
+});

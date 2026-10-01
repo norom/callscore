@@ -12,7 +12,7 @@ Successor to [d10_padel](https://github.com/norom/d10_padel): the same scoring
 engine and screen, with the remote control replaced by speech recognised on the
 phone (Vosk, Russian small model, closed vocabulary).
 
-**Status (v0.1.1):** in use. Earbud microphone, on-device recognition and voice scoring
+**Status (v0.2.0):** in use. Earbud microphone, on-device recognition and voice scoring
 confirmed through a full match on court with a Galaxy S22 Ultra (Android 16) and
 Panasonic RB-F10 earbuds. The checks it went through are in
 [`docs/on-court-spike.md`](docs/on-court-spike.md).
@@ -29,6 +29,13 @@ next to Voice turns yellow-green. Then say «счёт ноль пятнадца�
 Touch always works too: **+ Team A**, **Undo**, **+ Team B**, and **New match** to
 choose the format and who serves first.
 
+When the match is over the board shows the result: sets in the big numbers, and the
+games of each set across the net — `6:3 4:6 6:4`, left-hand team first. **End match**
+in the top bar does the same for a match that stops before the score decides it, the
+set in progress included (`6:2 4:6 3:1`). Scoring and voice are locked from then on;
+**Resume** takes an ended match up where it stopped, and the result stays on screen
+until **New match**.
+
 ## Layout
 
 | Path | What it is |
@@ -41,7 +48,7 @@ choose the format and who serves first.
 | `src/session.js` | The match in progress and snapshot undo |
 | `src/ends.js` | Which end each team is on, by the rules |
 | `src/voice.js` | The voice policy: which tone, confirm-by-repeat, echo guard, grammar switching |
-| `src/storage.js` | Persistence of the point list, first server and format |
+| `src/storage.js` | Persistence of the point list, first server, format and whether the match was ended |
 | `src/ui.js`, `src/app.js`, `index.html`, `styles.css` | The screen and its wiring |
 | `android/` | Kotlin host: serves the files above from the APK, routes audio to the earbud mic (`AudioRouter`), runs Vosk (`VoiceEngine`), plays the tones (`Tones`) |
 

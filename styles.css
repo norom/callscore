@@ -33,6 +33,8 @@
   --display: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "Roboto Mono", "SF Mono", Menlo, Consolas, monospace;
 
+  --result-size: clamp(24px, 7vmin, 54px);
+
   --bar-h: 42px;
   --controls-h: 76px;
 }
@@ -89,6 +91,11 @@ body {
   color: var(--ink-faint);
   margin-right: auto;
   white-space: nowrap;
+  /* The label is the one thing in the bar that may give way: a clipped
+     "Best of 3" costs nothing, a button squeezed onto two lines does. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .bar-btn + .bar-btn {
@@ -107,7 +114,29 @@ body {
   padding: 0 11px;
   height: 30px;
   min-width: 34px;
+  flex: none;
+  white-space: nowrap;
   cursor: pointer;
+}
+
+/* A phone held upright has room for the four buttons only if they sit closer. */
+@media (max-width: 480px) {
+  .bar {
+    padding: 0 8px;
+  }
+
+  .format {
+    letter-spacing: 0.1em;
+  }
+
+  .bar-btn {
+    padding: 0 7px;
+    letter-spacing: 0.04em;
+  }
+
+  .bar-btn + .bar-btn {
+    margin-left: 5px;
+  }
 }
 
 .bar-btn:active {
@@ -270,11 +299,17 @@ body {
 
 /* Sits below the scores rather than across them: the numbers are the thing
    being read, and an indicator over the top of them is worse than none. */
-.net-badge {
+.net-stack {
   position: absolute;
   bottom: 6%;
   left: 50%;
   transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.net-badge {
   background: var(--ball);
   color: #12180a;
   font-size: clamp(9px, 1.9vmin, 13px);
@@ -289,6 +324,43 @@ body {
 
 .net-badge[data-shown] {
   display: block;
+}
+
+/* The result: the games of each set, read left to right as the teams stand.
+   It is what gets photographed and argued over, so it is sized like the games
+   count it replaces rather than like a caption. */
+.net-result {
+  font-family: var(--mono);
+  font-size: var(--result-size);
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  word-spacing: 0.35em;
+  white-space: nowrap;
+  color: var(--ink);
+  /* Its own ground: the line lies across both fields and the net, and the
+     middle set would otherwise have the net drawn through it. */
+  background: rgba(8, 13, 19, 0.78);
+  border-radius: 6px;
+  padding: 8px 14px;
+}
+
+.net-result[hidden] {
+  display: none;
+}
+
+.net-result + .net-badge {
+  margin-top: 12px;
+}
+
+/* Both fields give up the strip the result lies across. It is a real item in
+   the column rather than padding, so the score above is measured against the
+   room that is left and shrinks instead of sliding under the line. */
+.board--result .side::before {
+  content: "";
+  order: 1;
+  flex: none;
+  height: calc(var(--result-size) + 72px);
 }
 
 /* -------------------------------------------------------------- controls */

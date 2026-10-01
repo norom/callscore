@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { derive, pointLabel, addPoint, undo } from "./match.js";
+import { derive, pointLabel, addPoint, undo, setScores } from "./match.js";
 
 /** Build a point list from a compact string: play("AAB") === ["A","A","B"] */
 const play = (seq) => derive([...seq]);
@@ -203,4 +203,51 @@ test("adding a point leaves the original list untouched", () => {
   addPoint(before, "A");
 
   assert.deepEqual(before, [..."AAB"]);
+});
+
+// ------------------------------------------------------------------- result
+
+/** Whole sets by their games: A 6-2, then B 6-4. */
+const SET_A_6_2 = gameSeq("AAABABAA");
+const SET_B_6_4 = gameSeq("ABABABABBB");
+
+test("the result of a finished match is its sets in the order played", () => {
+  const state = play(SET_A_6_2 + SET_B_6_4 + SET_TO_A);
+
+  assert.equal(state.matchOver, true);
+  assert.deepEqual(setScores(state), [
+    { A: 6, B: 2 },
+    { A: 4, B: 6 },
+    { A: 6, B: 4 },
+  ]);
+});
+
+test("a match stopped part way counts the games of the set in progress", () => {
+  const state = play(SET_A_6_2 + SET_B_6_4 + gameSeq("AABA"));
+
+  assert.deepEqual(setScores(state), [
+    { A: 6, B: 2 },
+    { A: 4, B: 6 },
+    { A: 3, B: 1 },
+  ]);
+});
+
+test("points in an unfinished game are not part of the result", () => {
+  const state = play(SET_A_6_2 + gameSeq("AABA") + "AAB");
+
+  assert.deepEqual(setScores(state), [
+    { A: 6, B: 2 },
+    { A: 3, B: 1 },
+  ]);
+});
+
+test("a set in which no game has been won is left out of the result", () => {
+  assert.deepEqual(setScores(play("")), []);
+  assert.deepEqual(setScores(play(SET_A_6_2 + "AA")), [{ A: 6, B: 2 }]);
+});
+
+test("a match stopped in a tie-break shows that set at six games all", () => {
+  const state = play(TIE_BREAK + "AAB");
+
+  assert.deepEqual(setScores(state), [{ A: 6, B: 6 }]);
 });
