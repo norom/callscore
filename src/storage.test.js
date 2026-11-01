@@ -179,3 +179,32 @@ test("starting a match clears the end of the one before", () => {
 
   assert.equal(createStore(storage).load().ended, false);
 });
+
+test("the touch lock is off until someone turns it on", () => {
+  assert.equal(createStore(fakeStorage()).load().touchLocked, false);
+});
+
+test("the touch lock is still on after a reload", () => {
+  const storage = fakeStorage();
+
+  createStore(storage).saveTouchLocked(true);
+  assert.equal(createStore(storage).load().touchLocked, true);
+
+  createStore(storage).saveTouchLocked(false);
+  assert.equal(createStore(storage).load().touchLocked, false);
+});
+
+test("anything but true leaves touch unlocked, so the board cannot be stuck", () => {
+  const store = createStore(fakeStorage({ "padel-audio": '{"touchLocked":"yes"}' }));
+
+  assert.equal(store.load().touchLocked, false);
+});
+
+test("scoring leaves the touch lock alone", () => {
+  const storage = fakeStorage();
+
+  createStore(storage).saveTouchLocked(true);
+  createStore(storage).savePoints([..."AB"]);
+
+  assert.equal(createStore(storage).load().touchLocked, true);
+});

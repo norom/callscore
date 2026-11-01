@@ -2,8 +2,8 @@
  * Local persistence.
  *
  * Only the point list, who served first, the format, which way round the
- * board is and whether the match was ended by hand are stored — everything else
- * on the scoreboard is derived, so this stays small and cheap to write on every
+ * board is, whether the match was ended by hand and whether touch is locked are
+ * stored — everything else on the scoreboard is derived, so this stays small and cheap to write on every
  * point. Storage is treated as untrusted: a courtside phone that half-wrote a
  * value or has storage blocked must still show a working scoreboard.
  */
@@ -24,6 +24,7 @@ export const EMPTY = Object.freeze({
   swapped: false,
   autoEnds: false,
   ended: false,
+  touchLocked: false,
 });
 
 /**
@@ -90,6 +91,7 @@ function parse(raw) {
     swapped: data.swapped === true,
     autoEnds: data.autoEnds === true,
     ended: data.ended === true,
+    touchLocked: data.touchLocked === true,
   };
 }
 
@@ -123,6 +125,11 @@ export function createStore(storage, key = KEY) {
     /** The players stopped before the score decided it, and that is the result. */
     saveEnded(ended) {
       write({ ...read(), ended });
+    },
+
+    /** Whether the screen is ignoring touches, so a pocket cannot change the match. */
+    saveTouchLocked(touchLocked) {
+      write({ ...read(), touchLocked });
     },
 
     /** A new match: no points yet, and the team that serves the first game. */

@@ -32,6 +32,7 @@ const ui = createUI({
   onSwap: swapSides,
   onAutoEnds: setAutoEnds,
   onEnd: setEnded,
+  onTouchLock: setTouchLocked,
 });
 
 /**
@@ -179,6 +180,12 @@ function setEnded(on) {
   show();
 }
 
+/** Voice is not part of this: the whole point is to play on by voice alone. */
+function setTouchLocked(on) {
+  store.saveTouchLocked(on);
+  ui.renderTouchLock(on);
+}
+
 function newMatch(chosen, firstServer) {
   format = chosen;
   session = createSession({ points: [], firstServer, rules: rulesOf(chosen) });
@@ -294,6 +301,7 @@ document.addEventListener("visibilitychange", () => {
 ui.renderFormats(format);
 ui.renderFirstServer(session.firstServer);
 ui.renderAutoEnds(autoEnds);
+ui.renderTouchLock(saved.touchLocked);
 show();
 
 // Tell the native side the page is listening, then what it should listen for.

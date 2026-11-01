@@ -12,7 +12,7 @@ Successor to [d10_padel](https://github.com/norom/d10_padel): the same scoring
 engine and screen, with the remote control replaced by speech recognised on the
 phone (Vosk, Russian small model, closed vocabulary).
 
-**Status (v0.2.0):** in use. Earbud microphone, on-device recognition and voice scoring
+**Status (v0.3.0):** in use. Earbud microphone, on-device recognition and voice scoring
 confirmed through a full match on court with a Galaxy S22 Ultra (Android 16) and
 Panasonic RB-F10 earbuds. The checks it went through are in
 [`docs/on-court-spike.md`](docs/on-court-spike.md).
@@ -26,8 +26,15 @@ source). On first launch allow the microphone and nearby devices. Put the earbud
 open **Voice** in the top bar: the second line should read `Earbuds: …` and the dot
 next to Voice turns yellow-green. Then say «счёт ноль пятнадцать».
 
-Touch always works too: **+ Team A**, **Undo**, **+ Team B**, and **New match** to
-choose the format and who serves first.
+Touch works too: **+ Team A**, **Undo**, **+ Team B**, and **New match** to choose who
+serves first and the format: **Unlimited sets**, the default, where the score never ends
+the match and you play on until **End match**; **Best of 3**; or **Americano**, which is
+scored by touch only.
+
+The padlock in the top bar makes the screen ignore touches, so a pocket or a stray hand
+cannot change the match. Voice carries on as normal, and the lock is still on after the app
+is closed and opened again. Hold the padlock for two seconds to unlock. Android's own home
+and back gestures still work while locked, and voice stops when the app leaves the screen.
 
 When the match is over the board shows the result: sets in the big numbers, and the
 games of each set across the net — `6:3 4:6 6:4`, left-hand team first. **End match**

@@ -8,6 +8,9 @@
 
 const FLASH_MS = 420;
 
+/** Long enough that a pocket or a stray palm does not do it by accident. */
+const HOLD_TO_UNLOCK_MS = 2000;
+
 const el = (id) => document.getElementById(id);
 
 export function createUI(handlers) {
@@ -33,6 +36,7 @@ export function createUI(handlers) {
     swapBtn: el("swapBtn"),
     autoEnds: el("autoEnds"),
     board: document.querySelector(".board"),
+    lockBtn: el("lockBtn"),
     voiceBtn: el("voiceBtn"),
     fullscreenBtn: el("fullscreenBtn"),
     probe: el("scoreProbe"),
@@ -270,6 +274,64 @@ export function createUI(handlers) {
     }
   }
 
+  // ------------------------------------------------------------ touch lock
+
+  let touchLocked = false;
+  let holdTimer = null;
+
+  /** The finger that held to unlock is about to lift, and that is not a tap. */
+  let liftIsTheUnlock = false;
+
+  function renderTouchLock(on) {
+    touchLocked = on;
+    nodes.board.toggleAttribute("data-locked", on);
+    nodes.lockBtn.setAttribute("aria-pressed", String(on));
+    nodes.lockBtn.setAttribute("aria-label", on ? "Touch locked. Hold to unlock" : "Lock touch");
+    nodes.lockBtn.title = on ? "Hold to unlock" : "Ignore touches";
+  }
+
+  function endHold() {
+    clearTimeout(holdTimer);
+    holdTimer = null;
+    nodes.lockBtn.classList.remove("is-holding");
+  }
+
+  function beginHold(event) {
+    endHold();
+    liftIsTheUnlock = false;
+    if (!touchLocked) return;
+
+    // Keeps the hold going if the finger drifts a little off the button.
+    nodes.lockBtn.setPointerCapture(event.pointerId);
+    nodes.lockBtn.classList.add("is-holding");
+    holdTimer = setTimeout(() => {
+      endHold();
+      liftIsTheUnlock = true;
+      handlers.onTouchLock(false);
+    }, HOLD_TO_UNLOCK_MS);
+  }
+
+  /** Taps lock; only a hold unlocks, so no single touch can do both. */
+  function tapLock() {
+    if (liftIsTheUnlock) {
+      liftIsTheUnlock = false;
+      return;
+    }
+    if (!touchLocked) handlers.onTouchLock(true);
+  }
+
+  // Before anything else sees it: while locked, the only control is the lock.
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (!touchLocked || nodes.lockBtn.contains(event.target)) return;
+
+      event.stopPropagation();
+      event.preventDefault();
+    },
+    true,
+  );
+
   // ------------------------------------------------------ voice diagnostics
 
   const MIC_NAMES = { earbuds: "Earbuds", phone: "Phone microphone", none: "No microphone" };
@@ -384,6 +446,13 @@ export function createUI(handlers) {
     option.addEventListener("click", () => renderFirstServer(option.dataset.team));
   }
 
+  nodes.lockBtn.addEventListener("pointerdown", beginHold);
+  nodes.lockBtn.addEventListener("pointerup", endHold);
+  nodes.lockBtn.addEventListener("pointercancel", endHold);
+  nodes.lockBtn.addEventListener("click", tapLock);
+  // A long press would otherwise open a menu, and that cancels the hold.
+  nodes.lockBtn.addEventListener("contextmenu", (event) => event.preventDefault());
+
   nodes.voiceBtn.addEventListener("click", () => openSheet(nodes.voiceSheet));
   nodes.voiceDone.addEventListener("click", () => closeSheet(nodes.voiceSheet));
   nodes.voiceCopy.addEventListener("click", copyReport);
@@ -403,6 +472,7 @@ export function createUI(handlers) {
     renderFormats,
     renderFirstServer,
     renderAutoEnds,
+    renderTouchLock,
     showHeard,
     clearHeard,
     showVoiceStatus,

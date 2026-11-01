@@ -731,6 +731,55 @@ body {
   color: var(--ink-soft);
 }
 
+/* ---------------------------------------------------------------- touch lock */
+
+.bar-btn--lock {
+  /* A hold must stay a hold: no scrolling, text selection or press menu taking it. */
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+.lock-icon {
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+}
+
+.lock-hint {
+  display: none;
+  margin-left: 6px;
+}
+
+/* Locked, the buttons that cannot be used make way for the way out. The fill
+   runs across the lock while it is held, so a hold can be seen to be working. */
+.board[data-locked] .bar-btn:not(.bar-btn--lock):not(.bar-btn--mic) {
+  display: none;
+}
+
+.board[data-locked] .bar-btn--lock {
+  color: #12180a;
+  border-color: var(--ball);
+  background: linear-gradient(#ffffff, #ffffff) no-repeat left / 0 100%, var(--ball);
+}
+
+.board[data-locked] .bar-btn--lock.is-holding {
+  background-size: 100% 100%, auto;
+  transition: background-size 2s linear;
+}
+
+.board[data-locked] .lock-hint {
+  display: inline;
+}
+
+/* Nothing presses in, because nothing is going to happen. */
+.board[data-locked] button:not(.bar-btn--lock) {
+  pointer-events: none;
+}
+
+.board[data-locked] .controls {
+  opacity: 0.35;
+}
+
 /* ----------------------------------------------------------------------- mic */
 
 /* The dot says which microphone is live without opening the sheet: the ball

@@ -19,6 +19,13 @@
 
   <header class="bar">
     <span class="format" id="format">Best of 3</span>
+    <button class="bar-btn bar-btn--lock" id="lockBtn" aria-pressed="false" aria-label="Lock touch" title="Ignore touches">
+      <svg class="lock-icon" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <rect x="2.5" y="7" width="11" height="7.5" rx="1.5" fill="currentColor"/>
+      </svg>
+      <span class="lock-hint">Hold to unlock</span>
+    </button>
     <button class="bar-btn" id="fullscreenBtn" title="Full screen" aria-label="Full screen">⛶</button>
     <button class="bar-btn" id="swapBtn" title="Change ends" aria-label="Change ends">⇄</button>
     <button class="bar-btn bar-btn--mic" id="voiceBtn" data-mic="none">Voice</button>
