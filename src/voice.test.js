@@ -3,16 +3,16 @@ import assert from "node:assert/strict";
 
 import { createVoice, voiceOffReason, REPEAT_WINDOW_MS } from "./voice.js";
 import { createSession, commit, undo } from "./session.js";
-import { derive } from "./match.js";
+import { derive, UNLIMITED_SETS } from "./match.js";
 import { GRAMMARS } from "./grammar.js";
 
 const game = (team) => team.repeat(4);
 const toTieBreak = () => [...(game("A") + game("B")).repeat(6)];
 
 /** A match, a clock and a recording of everything the voice channel did. */
-function rig({ points = [], firstServer = "A", enabled = true } = {}) {
+function rig({ points = [], firstServer = "A", enabled = true, rules } = {}) {
   const world = {
-    session: createSession({ points, firstServer }),
+    session: createSession({ points, firstServer, rules }),
     clock: 1_000_000,
     enabled,
     tones: [],
@@ -317,4 +317,34 @@ test("a match ended by hand says so, and says how to get voice back", () => {
 
 test("Americano says it is scored by touch", () => {
   assert.match(voiceOffReason({ kind: "americano", target: 24 }, false), /Americano/);
+});
+
+// ------------------------------------------------------------ unlimited sets
+
+test("with unlimited sets calls keep scoring after two sets are won", () => {
+  const world = rig({ points: [..."A".repeat(48)], rules: UNLIMITED_SETS });
+
+  world.say("счёт пятнадцать ноль");
+
+  assert.equal(world.session.points.length, 49);
+  assert.deepEqual(world.tones, ["ok"]);
+});
+
+test("with unlimited sets a tie-break in the third set switches the grammar", () => {
+  const sixAll = [..."AAAABBBB".repeat(6)].slice(0, -1);
+  const world = rig({ points: [..."A".repeat(48), ...sixAll], rules: UNLIMITED_SETS });
+  world.voice.sync();
+
+  world.session = commit(world.session, [...world.session.points, "B"]);
+  world.voice.sync();
+
+  assert.deepEqual(world.grammars.map((g) => g.name), ["game", "tiebreak"]);
+});
+
+test("the rules survive an undo", () => {
+  const world = rig({ points: [..."A".repeat(49)], rules: UNLIMITED_SETS });
+
+  world.session = undo(world.session);
+
+  assert.equal(world.session.rules, UNLIMITED_SETS);
 });

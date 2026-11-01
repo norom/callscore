@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { serverAt } from "./serve.js";
-import { derive } from "./match.js";
+import { derive, UNLIMITED_SETS } from "./match.js";
 
 /** Points that give `team` a love game. */
 const game = (team) => team.repeat(4);
@@ -63,4 +63,11 @@ test("the set after a tie-break is started by the team that received first in it
   assert.equal(state.setsWon.A, 1);
   assert.deepEqual(state.completedSets, [{ A: 7, B: 6 }]);
   assert.equal(serverAt(afterTieBreak, "A"), "B");
+});
+
+test("with unlimited sets the serve keeps turning over after two sets are won", () => {
+  const twoSets = [..."A".repeat(48)]; // 12 games, so the first server is due again
+
+  assert.equal(serverAt(twoSets, "A", UNLIMITED_SETS), "A");
+  assert.equal(serverAt([...twoSets, ..."BBBB"], "A", UNLIMITED_SETS), "B");
 });

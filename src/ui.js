@@ -111,6 +111,8 @@ export function createUI(handlers) {
   const MIN_SCORE_PX = 28;
 
   function fitScores() {
+    reserveResultLines();
+
     nodes.scoreA.style.fontSize = "";
     nodes.scoreB.style.fontSize = "";
 
@@ -166,6 +168,20 @@ export function createUI(handlers) {
     nodes.result.textContent = sets.join(" ");
     nodes.result.hidden = !shown;
     nodes.board.classList.toggle("board--result", shown);
+  }
+
+  /**
+   * Unlimited sets can outgrow one line, and the fields have to give up room
+   * for however many lines it took at this width.
+   */
+  function reserveResultLines() {
+    if (nodes.result.hidden) return;
+
+    const style = getComputedStyle(nodes.result);
+    const text = nodes.result.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+    const lines = Math.max(1, Math.round(text / parseFloat(style.lineHeight)));
+
+    nodes.board.style.setProperty("--result-lines", lines);
   }
 
   let badgeText = "";
@@ -226,7 +242,7 @@ export function createUI(handlers) {
   function formatOf(row) {
     return row.dataset.kind === "americano"
       ? { kind: "americano", target: Number(row.dataset.target) }
-      : { kind: "tennis" };
+      : { kind: row.dataset.kind };
   }
 
   function renderAutoEnds(on) {

@@ -2,7 +2,7 @@
  * Wiring: touch and voice in, scoreboard out, everything persisted.
  */
 
-import { derive, addPoint, pointLabel, setScores } from "./match.js";
+import { derive, addPoint, pointLabel, setScores, BEST_OF_3, UNLIMITED_SETS } from "./match.js";
 import { deriveAmericano, addAmericanoPoint, americanoLabel } from "./americano.js";
 import { createStore } from "./storage.js";
 import { createSession, commit, undo } from "./session.js";
@@ -18,7 +18,12 @@ let format = saved.format;
 let swapped = saved.swapped;
 let autoEnds = saved.autoEnds;
 let ended = saved.ended;
-let session = createSession(saved);
+let session = createSession({ ...saved, rules: rulesOf(saved.format) });
+
+/** How many sets decide a match in this format. */
+function rulesOf(chosen) {
+  return chosen.kind === "unlimited" ? UNLIMITED_SETS : BEST_OF_3;
+}
 
 const ui = createUI({
   onPoint: score,
@@ -34,7 +39,7 @@ const ui = createUI({
  * follows the rules, corrected by however many times somebody said «смена».
  */
 function sidesSwapped() {
-  const byRule = autoEnds && !isAmericano() && endsChanged(session.points);
+  const byRule = autoEnds && !isAmericano() && endsChanged(session.points, session.rules);
   return swapped !== byRule;
 }
 
@@ -43,7 +48,7 @@ function sidesSwapped() {
 const isAmericano = () => format.kind === "americano";
 
 function currentState() {
-  return isAmericano() ? deriveAmericano(session.points, format.target) : derive(session.points);
+  return isAmericano() ? deriveAmericano(session.points, format.target) : derive(session.points, session.rules);
 }
 
 /**
@@ -73,10 +78,10 @@ function view() {
     labels: { A: pointLabel(state, "A"), B: pointLabel(state, "B") },
     stats: { sets: state.setsWon, games: state.games },
     advantage: state.advantage,
-    server: serverAt(session.points, session.firstServer),
+    server: serverAt(session.points, session.firstServer, session.rules),
     swapped: sidesSwapped(),
     badge: state.tieBreak ? "Tie-break" : "",
-    status: "Best of 3",
+    status: format.kind === "unlimited" ? "Unlimited sets" : "Best of 3",
     locked: false,
     end: "end",
   };
@@ -141,7 +146,7 @@ function apply(next) {
 function score(team) {
   const next = isAmericano()
     ? addAmericanoPoint(session.points, team, format.target)
-    : addPoint(session.points, team);
+    : addPoint(session.points, team, session.rules);
 
   apply(commit(session, next));
 }
@@ -176,7 +181,7 @@ function setEnded(on) {
 
 function newMatch(chosen, firstServer) {
   format = chosen;
-  session = createSession({ points: [], firstServer });
+  session = createSession({ points: [], firstServer, rules: rulesOf(chosen) });
   swapped = false;
   ended = false;
   store.saveSwapped(false);

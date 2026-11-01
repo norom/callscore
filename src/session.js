@@ -10,8 +10,8 @@
 
 export const HISTORY_LIMIT = 50;
 
-export function createSession({ points, firstServer }) {
-  return { points, firstServer, history: [] };
+export function createSession({ points, firstServer, rules }) {
+  return { points, firstServer, rules, history: [] };
 }
 
 const samePoints = (a, b) => a === b || (a.length === b.length && a.every((team, i) => team === b[i]));

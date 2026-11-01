@@ -336,7 +336,10 @@ body {
   line-height: 1;
   font-variant-numeric: tabular-nums;
   word-spacing: 0.35em;
-  white-space: nowrap;
+  text-align: center;
+  /* Unlimited sets can run past one line; a set is never split across two. */
+  width: max-content;
+  max-width: calc(100vw - 16px);
   color: var(--ink);
   /* Its own ground: the line lies across both fields and the net, and the
      middle set would otherwise have the net drawn through it. */
@@ -360,7 +363,7 @@ body {
   content: "";
   order: 1;
   flex: none;
-  height: calc(var(--result-size) + 72px);
+  height: calc(var(--result-lines, 1) * var(--result-size) + 72px);
 }
 
 /* -------------------------------------------------------------- controls */

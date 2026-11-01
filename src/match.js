@@ -17,8 +17,12 @@ const GAMES_TO_SET = 6;
 const TIE_BREAK_AT = 6;
 const TIE_BREAK_TO = 7;
 const POINTS_TO_GAME = 4;
-const BEST_OF_SETS = 3;
-const SETS_TO_MATCH = Math.ceil(BEST_OF_SETS / 2);
+
+/** How many sets decide a match. Everything else about the scoring is the same. */
+export const BEST_OF_3 = Object.freeze({ setsToMatch: 2 });
+
+/** Play on until somebody says stop: the score alone never ends it. */
+export const UNLIMITED_SETS = Object.freeze({ setsToMatch: Infinity });
 
 function emptyState() {
   return {
@@ -34,18 +38,18 @@ function emptyState() {
   };
 }
 
-function applyPoint(state, team) {
+function applyPoint(state, team, rules) {
   const opponent = other(team);
   const target = state.tieBreak ? TIE_BREAK_TO : POINTS_TO_GAME;
 
   state.points[team] += 1;
 
   if (state.points[team] >= target && state.points[team] - state.points[opponent] >= 2) {
-    winGame(state, team);
+    winGame(state, team, rules);
   }
 }
 
-function winGame(state, team) {
+function winGame(state, team, rules) {
   const opponent = other(team);
 
   state.points = { A: 0, B: 0 };
@@ -58,18 +62,18 @@ function winGame(state, team) {
   const wonTieBreak = mine === TIE_BREAK_AT + 1 && theirs === TIE_BREAK_AT;
 
   if (wonBySpread || wonTieBreak) {
-    winSet(state, team);
+    winSet(state, team, rules);
   } else if (mine === TIE_BREAK_AT && theirs === TIE_BREAK_AT) {
     state.tieBreak = true;
   }
 }
 
-function winSet(state, team) {
+function winSet(state, team, rules) {
   state.completedSets.push({ A: state.games.A, B: state.games.B });
   state.setsWon[team] += 1;
   state.games = { A: 0, B: 0 };
 
-  if (state.setsWon[team] >= SETS_TO_MATCH) {
+  if (state.setsWon[team] >= rules.setsToMatch) {
     state.matchOver = true;
     state.winner = team;
   }
@@ -85,12 +89,12 @@ function annotate(state) {
 }
 
 /** Recompute the whole scoreboard from the list of points won. */
-export function derive(points) {
+export function derive(points, rules = BEST_OF_3) {
   const state = emptyState();
 
   for (const team of points) {
     if (state.matchOver) break;
-    applyPoint(state, team);
+    applyPoint(state, team, rules);
   }
   return annotate(state);
 }
@@ -100,8 +104,8 @@ export function derive(points) {
  * points, so a remote button knocked in someone's bag cannot rewrite a result
  * that already stands.
  */
-export function addPoint(points, team) {
-  if (derive(points).matchOver) return points;
+export function addPoint(points, team, rules = BEST_OF_3) {
+  if (derive(points, rules).matchOver) return points;
   return [...points, team];
 }
 

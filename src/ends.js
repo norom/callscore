@@ -12,8 +12,8 @@ import { derive } from "./match.js";
 const TIE_BREAK_CHANGE_EVERY = 6;
 
 /** True when the teams are on the opposite ends from where they started. */
-export function endsChanged(points) {
-  const state = derive(points);
+export function endsChanged(points, rules) {
+  const state = derive(points, rules);
 
   const games =
     state.completedSets.reduce((sum, set) => sum + set.A + set.B, 0) +

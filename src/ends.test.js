@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { endsChanged } from "./ends.js";
+import { UNLIMITED_SETS } from "./match.js";
 
 const game = (team) => team.repeat(4);
 const games = (n) => [...game("A").repeat(n)];
@@ -43,4 +44,12 @@ test("in a tie-break the ends change every six points", () => {
 
 test("a finished tie-break counts as one game", () => {
   assert.equal(endsChanged([...toTieBreak(), ..."AAAAAAA"]), true);
+});
+
+test("with unlimited sets the ends keep changing after two sets are won", () => {
+  const twoSets = [..."A".repeat(48)]; // 12 games
+  const thirteen = [...twoSets, ..."BBBB"];
+
+  assert.equal(endsChanged(thirteen, UNLIMITED_SETS), true);
+  assert.equal(endsChanged([...thirteen, ..."BBBB", ..."BBBB"], UNLIMITED_SETS), false);
 });

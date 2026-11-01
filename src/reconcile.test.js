@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { reconcile } from "./reconcile.js";
-import { derive, pointLabel } from "./match.js";
+import { derive, pointLabel, UNLIMITED_SETS } from "./match.js";
 import { serverAt } from "./serve.js";
 
 const call = (server, receiver) => ({ kind: "score", labels: [server, receiver] });
@@ -262,4 +262,36 @@ test("the point that decides the match can be called", () => {
 
   assert.equal(result.tier, "apply");
   assert.equal(derive(result.points).matchOver, true);
+});
+
+// ------------------------------------------------------------ unlimited sets
+
+const twoSets = () => [..."A".repeat(48)];
+
+test("a best of 3 match that is decided refuses calls", () => {
+  assert.deepEqual(reconcile(twoSets(), "A", call("15", "0")), { error: "over" });
+});
+
+test("with unlimited sets a call after two sets won carries on scoring", () => {
+  const result = reconcile(twoSets(), "A", call("15", "0"), { rules: UNLIMITED_SETS });
+
+  assert.equal(result.tier, "apply");
+  assert.deepEqual(result.points, [...twoSets(), "A"]);
+});
+
+test("with unlimited sets «гейм» wins a game in the third set", () => {
+  const points = [...twoSets(), ..."AAA"];
+  const result = reconcile(points, "A", GAME, { rules: UNLIMITED_SETS });
+
+  assert.equal(result.tier, "apply");
+  assert.equal(derive(result.points, UNLIMITED_SETS).games.A, 1);
+});
+
+test("with unlimited sets a leap in the third set is rebuilt, after confirming", () => {
+  const result = reconcile(twoSets(), "A", call("40", "30"), { rules: UNLIMITED_SETS });
+
+  assert.equal(result.tier, "confirm");
+  const state = derive(result.points, UNLIMITED_SETS);
+  assert.deepEqual(state.points, { A: 3, B: 2 });
+  assert.equal(state.setsWon.A, 2);
 });

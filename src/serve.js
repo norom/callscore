@@ -11,8 +11,8 @@ import { derive } from "./match.js";
 
 const other = (team) => (team === "A" ? "B" : "A");
 
-export function serverAt(points, firstServer) {
-  const state = derive(points);
+export function serverAt(points, firstServer, rules) {
+  const state = derive(points, rules);
 
   // The serve changes hands every game for the whole match, and a tie-break
   // counts as one game — which is also what hands the first game of the next

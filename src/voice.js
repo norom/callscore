@@ -64,7 +64,10 @@ export function createVoice({
   /** The last «гейм» or «отмена» applied, so an echo of it is not a second one. */
   let lastOnce = null;
 
-  const grammarName = () => (derive(getMatch().points).tieBreak ? "tiebreak" : "game");
+  const grammarName = () => {
+    const { points, rules } = getMatch();
+    return derive(points, rules).tieBreak ? "tiebreak" : "game";
+  };
 
   function sync() {
     const name = grammarName();
@@ -139,7 +142,7 @@ export function createVoice({
       return { tone: "ok", action: "undo" };
     }
 
-    const result = reconcile(match.points, match.firstServer, command);
+    const result = reconcile(match.points, match.firstServer, command, { rules: match.rules });
     if (result.error) return { tone: "fail", action: result.error };
     if (result.tier === "noop") return { tone: "ok", action: "noop" };
 

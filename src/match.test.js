@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { derive, pointLabel, addPoint, undo, setScores } from "./match.js";
+import { derive, pointLabel, addPoint, undo, setScores, UNLIMITED_SETS } from "./match.js";
 
 /** Build a point list from a compact string: play("AAB") === ["A","A","B"] */
 const play = (seq) => derive([...seq]);
@@ -250,4 +250,42 @@ test("a match stopped in a tie-break shows that set at six games all", () => {
   const state = play(TIE_BREAK + "AAB");
 
   assert.deepEqual(setScores(state), [{ A: 6, B: 6 }]);
+});
+
+// ------------------------------------------------------------ unlimited sets
+
+const setTo = (team) => [...team.repeat(24)];
+
+test("best of 3 is still what you get unless asked otherwise", () => {
+  const state = derive([...setTo("A"), ...setTo("A")]);
+
+  assert.equal(state.matchOver, true);
+  assert.equal(state.winner, "A");
+});
+
+test("with unlimited sets the score never ends the match", () => {
+  const state = derive([...setTo("A"), ...setTo("A"), ...setTo("A"), ...setTo("B")], UNLIMITED_SETS);
+
+  assert.equal(state.matchOver, false);
+  assert.equal(state.winner, null);
+  assert.deepEqual(state.setsWon, { A: 3, B: 1 });
+  assert.equal(state.completedSets.length, 4);
+});
+
+test("with unlimited sets a point after two sets won still counts", () => {
+  const points = [...setTo("A"), ...setTo("A")];
+
+  assert.deepEqual(addPoint(points, "B", UNLIMITED_SETS), [...points, "B"]);
+  assert.equal(pointLabel(derive([...points, "B"], UNLIMITED_SETS), "B"), "15");
+});
+
+test("with unlimited sets a set is still won the same way, tie-break included", () => {
+  const sixAll = [..."AAAABBBB".repeat(6)];
+  const third = [...setTo("A"), ...setTo("A"), ...sixAll];
+
+  assert.equal(derive(third, UNLIMITED_SETS).tieBreak, true);
+
+  const state = derive([...third, ..."AAAAAAA"], UNLIMITED_SETS);
+  assert.deepEqual(setScores(state).at(-1), { A: 7, B: 6 });
+  assert.equal(state.setsWon.A, 3);
 });

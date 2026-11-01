@@ -118,8 +118,8 @@ test("a storage that throws does not take the scoreboard down", () => {
   assert.doesNotThrow(() => store.savePoints([..."A"]));
 });
 
-test("a fresh store plays tennis", () => {
-  assert.deepEqual(createStore(fakeStorage()).load().format, { kind: "tennis" });
+test("a fresh store plays unlimited sets", () => {
+  assert.deepEqual(createStore(fakeStorage()).load().format, { kind: "unlimited" });
 });
 
 test("the chosen format survives a reload", () => {
