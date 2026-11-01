@@ -105,6 +105,19 @@
   </div>
 </div>
 
+<!-- End match: it stops voice too, so a stray tap must not be enough -->
+<div class="sheet" id="endSheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+    <h2 id="endTitle">End the match here?</h2>
+    <p>The score so far becomes the result, and voice stops until you tap Resume.</p>
+
+    <div class="sheet-actions">
+      <button id="endCancel">Keep playing</button>
+      <button id="endConfirm" class="danger">End match</button>
+    </div>
+  </div>
+</div>
+
 <!-- Voice: what the microphone is, and what has been heard -->
 <div class="sheet" id="voiceSheet" hidden>
   <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="voiceTitle">

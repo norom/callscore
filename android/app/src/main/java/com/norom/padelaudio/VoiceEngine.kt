@@ -512,7 +512,7 @@ class VoiceEngine(
 
         val status = JSONObject()
             .put("state", if (listening && !enabled) "off" else state)
-            .put("message", if (listening && !enabled) "Voice is off for this format" else message)
+            .put("message", if (listening && !enabled) "Voice is off" else message)
             .put("mic", if (!listening) "none" else if (thread!!.onEarbuds) "earbuds" else "phone")
             .put("device", if (listening) thread!!.deviceName else "")
             .put("grammar", if (listening) thread!!.grammarName else "")

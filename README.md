@@ -32,9 +32,9 @@ choose the format and who serves first.
 When the match is over the board shows the result: sets in the big numbers, and the
 games of each set across the net — `6:3 4:6 6:4`, left-hand team first. **End match**
 in the top bar does the same for a match that stops before the score decides it, the
-set in progress included (`6:2 4:6 3:1`). Scoring and voice are locked from then on;
-**Resume** takes an ended match up where it stopped, and the result stays on screen
-until **New match**.
+set in progress included (`6:2 4:6 3:1`), after asking whether you mean it. Scoring and
+voice are locked from then on, even after closing the app; **Resume** takes an ended
+match up where it stopped, and the result stays on screen until **New match**.
 
 ## Layout
 

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { createVoice, REPEAT_WINDOW_MS } from "./voice.js";
+import { createVoice, voiceOffReason, REPEAT_WINDOW_MS } from "./voice.js";
 import { createSession, commit, undo } from "./session.js";
 import { derive } from "./match.js";
 import { GRAMMARS } from "./grammar.js";
@@ -302,4 +302,19 @@ test("a payload that is not JSON does not take the scoreboard down", () => {
 
   assert.doesNotThrow(() => world.voice.final("{not json"));
   assert.doesNotThrow(() => world.voice.partial("{not json"));
+});
+
+test("voice is on for a tennis match in play, with no reason given", () => {
+  assert.equal(voiceOffReason({ kind: "tennis" }, false), null);
+});
+
+test("a match ended by hand says so, and says how to get voice back", () => {
+  const reason = voiceOffReason({ kind: "tennis" }, true);
+
+  assert.match(reason, /Match ended/);
+  assert.match(reason, /Resume/);
+});
+
+test("Americano says it is scored by touch", () => {
+  assert.match(voiceOffReason({ kind: "americano", target: 24 }, false), /Americano/);
 });

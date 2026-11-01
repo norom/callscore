@@ -8,7 +8,7 @@ import { createStore } from "./storage.js";
 import { createSession, commit, undo } from "./session.js";
 import { serverAt } from "./serve.js";
 import { endsChanged } from "./ends.js";
-import { createVoice } from "./voice.js";
+import { createVoice, voiceOffReason } from "./voice.js";
 import { createUI } from "./ui.js";
 
 const store = createStore(window.localStorage);
@@ -216,7 +216,8 @@ function logLine(entry) {
  * Americano counts plain points with no server to call them, so it stays on
  * touch. A match that was ended is a result, and a result does not take calls.
  */
-const voiceOn = () => !isAmericano() && !ended;
+const offReason = () => voiceOffReason(format, ended);
+const voiceOn = () => !offReason();
 
 const voice = createVoice({
   now: () => Date.now(),
@@ -254,7 +255,11 @@ window.padelVoice = {
   },
   status(json) {
     const status = parse(json);
-    if (status) ui.showVoiceStatus(status);
+    if (!status) return;
+
+    // The native side knows voice is off; only the page knows why.
+    const off = status.state === "off" && offReason();
+    ui.showVoiceStatus(off ? { ...status, message: off } : status);
   },
 };
 

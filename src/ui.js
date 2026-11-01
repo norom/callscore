@@ -38,6 +38,9 @@ export function createUI(handlers) {
     probe: el("scoreProbe"),
     confirmSheet: el("confirmSheet"),
     confirmCancel: el("confirmCancel"),
+    endSheet: el("endSheet"),
+    endCancel: el("endCancel"),
+    endConfirm: el("endConfirm"),
     voiceSheet: el("voiceSheet"),
     voiceDone: el("voiceDone"),
     voiceCopy: el("voiceCopy"),
@@ -338,7 +341,17 @@ export function createUI(handlers) {
   nodes.btnB.addEventListener("click", () => handlers.onPoint("B"));
   nodes.btnUndo.addEventListener("click", () => handlers.onUndo());
 
-  nodes.endBtn.addEventListener("click", () => handlers.onEnd(nodes.endBtn.dataset.end === "end"));
+  // Ending is asked about, because it silently stops voice mid-match and sits
+  // right beside the Voice button. Resume only puts things back, so it is not.
+  nodes.endBtn.addEventListener("click", () => {
+    if (nodes.endBtn.dataset.end === "end") openSheet(nodes.endSheet);
+    else handlers.onEnd(false);
+  });
+  nodes.endCancel.addEventListener("click", () => closeSheet(nodes.endSheet));
+  nodes.endConfirm.addEventListener("click", () => {
+    closeSheet(nodes.endSheet);
+    handlers.onEnd(true);
+  });
   nodes.newBtn.addEventListener("click", confirmNewMatch);
   nodes.swapBtn.addEventListener("click", () => handlers.onSwap());
   nodes.autoEnds.addEventListener("change", () => handlers.onAutoEnds(nodes.autoEnds.checked));

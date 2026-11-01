@@ -25,6 +25,16 @@ import { GRAMMARS, WAKE } from "./grammar.js";
 /** How long a repeat still counts as the same request. */
 export const REPEAT_WINDOW_MS = 8000;
 
+/**
+ * Why calls are not being taken, or null if they are. Worded for the Voice
+ * sheet: the microphone is still running, so this is the only sign of it.
+ */
+export function voiceOffReason(format, ended) {
+  if (format.kind === "americano") return "Americano is scored by touch";
+  if (ended) return "Match ended. Tap Resume to call the score again";
+  return null;
+}
+
 const parse = (json) => {
   try {
     return JSON.parse(json);
