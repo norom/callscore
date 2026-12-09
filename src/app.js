@@ -10,8 +10,14 @@ import { createSession, commit, undo } from "./session.js";
 import { createVoice, voiceOffReason } from "./voice.js";
 import { createUI } from "./ui.js";
 import { boardView, rulesOf } from "./board.js";
+import { createSharer } from "./sharing.js";
+import { createShareStore } from "./share-store.js";
+import { createHistoryStore, shouldFile, isDecided, entryOf, fileEntry, removeEntry } from "./history.js";
+import { toWire } from "./record.js";
+import { DATABASE_URL } from "./share-config.js";
 
 const store = createStore(window.localStorage);
+const historyStore = createHistoryStore(window.localStorage);
 
 let saved = store.load();
 // Keep the new id even if storage is blocked, so a re-load cannot leave it null.
@@ -38,6 +44,22 @@ const ui = createUI({
   onAutoEnds: setAutoEnds,
   onEnd: setEnded,
   onTouchLock: setTouchLocked,
+  onShare: share,
+  onShareSend: sendLink,
+  onStopSharing: stopSharing,
+  onDeleteResult: deleteResult,
+  onDeleteAllResults: deleteAllResults,
+});
+
+const sharer = createSharer({
+  db: DATABASE_URL,
+  fetch: window.fetch.bind(window),
+  setTimeout: window.setTimeout.bind(window),
+  clearTimeout: window.clearTimeout.bind(window),
+  shareStore: createShareStore(window.localStorage),
+  historyStore,
+  getLive: () => toWire(currentMatch()),
+  onStatus: renderShare,
 });
 
 // ------------------------------------------------------------------ formats
@@ -77,6 +99,7 @@ function apply(next) {
   if (next === session || ended) return;
 
   const before = session.points;
+  const wasDecided = isDecided(currentMatch());
   session = next;
   const now = Date.now();
   store.savePoints(session.points, now);
@@ -96,6 +119,9 @@ function apply(next) {
 
   // A point by touch can start or end a tie-break just as a spoken one can.
   voice.sync();
+
+  if (!wasDecided && isDecided(currentMatch())) file("decided");
+  sharer.changed();
 }
 
 function score(team) {
@@ -115,12 +141,14 @@ function swapSides() {
   swapped = !swapped;
   store.saveSwapped(swapped);
   show();
+  sharer.changed();
 }
 
 function setAutoEnds(on) {
   autoEnds = on;
   store.saveAutoEnds(on);
   show();
+  sharer.changed();
 }
 
 /**
@@ -130,17 +158,22 @@ function setAutoEnds(on) {
 function setEnded(on) {
   ended = on;
   store.saveEnded(on);
+  if (on) file("ended");
   syncVoiceEnabled();
   show();
+  sharer.changed();
 }
 
-/** Voice is not part of this: the whole point is to play on by voice alone. */
+/** Voice is not part of this, nor is sharing: neither is what viewers watch. */
 function setTouchLocked(on) {
   store.saveTouchLocked(on);
   ui.renderTouchLock(on);
 }
 
 function newMatch(chosen, firstServer, chosenNames) {
+  // The match being replaced, as it stands, before any of it is reset.
+  file("replaced");
+
   format = chosen;
   names = chosenNames;
   matchId = randomId(MATCH_ID_LENGTH);
@@ -160,6 +193,125 @@ function newMatch(chosen, firstServer, chosenNames) {
   syncVoiceEnabled();
   show();
   voice.sync();
+  sharer.changed();
+}
+
+// ------------------------------------------------------------------ results
+
+/** The Results list, with its note while deletions cannot reach the web. */
+function showResults() {
+  ui.renderResultsList(historyStore.load().entries, { sharing: sharer.mode() === "on" });
+}
+
+/**
+ * Files the match in the history, as it stands, if `trigger` is a reason to
+ * (see shouldFile). The same match filed again replaces its earlier entry.
+ */
+function file(trigger) {
+  const match = currentMatch();
+  if (!shouldFile(trigger, match)) return;
+
+  historyStore.save(fileEntry(historyStore.load().entries, entryOf(match, Date.now())));
+  showResults();
+  sharer.historyChanged();
+}
+
+function deleteResult(id) {
+  historyStore.save(removeEntry(historyStore.load().entries, id));
+  sharer.historyChanged();
+  showResults();
+}
+
+function deleteAllResults() {
+  historyStore.save([]);
+  sharer.historyChanged();
+  showResults();
+}
+
+// ------------------------------------------------------------------ sharing
+
+const NOT_SET_UP = "Sharing isn't set up in this build yet.";
+const NO_INTERNET =
+  "No internet. Sharing needs a connection to start — try again when you have a signal.";
+
+let shownMode = null;
+
+function renderShare() {
+  const mode = sharer.mode();
+  ui.renderShare({ mode, status: sharer.status(), link: sharer.link() });
+
+  // Whether deletions reach the web changes with the mode, not with each send.
+  if (mode !== shownMode) {
+    shownMode = mode;
+    showResults();
+  }
+}
+
+let starting = false;
+
+/**
+ * Off, the first tap turns sharing on and sends the link once the id is
+ * claimed; on, it opens the sheet with the link, Results and Stop sharing.
+ */
+async function share() {
+  // Before the database exists, there is nowhere to send to.
+  if (!DATABASE_URL) {
+    ui.showShareProblem(NOT_SET_UP);
+    return;
+  }
+  if (sharer.mode() === "on") {
+    ui.openShare();
+    return;
+  }
+
+  // A second tap while the first is still claiming would send the link twice.
+  if (starting) return;
+  starting = true;
+  const result = await sharer.start();
+  starting = false;
+
+  if (result.ok) shareLink(result.link);
+  else ui.showShareProblem(NO_INTERNET);
+}
+
+function sendLink() {
+  const link = sharer.link();
+  if (link) shareLink(link);
+}
+
+/**
+ * Android's share menu through the bridge. In a browser, the system share
+ * sheet where there is one, else the clipboard.
+ */
+async function shareLink(link) {
+  if (native && typeof native.share === "function") {
+    native.share(link);
+    return;
+  }
+
+  if (typeof navigator.share === "function") {
+    try {
+      await navigator.share({ url: link });
+      return;
+    } catch (error) {
+      // Closed by the person: nothing to do. Refused (it needs a fresh tap,
+      // and the claim took a while): copy it instead.
+      if (error && error.name === "AbortError") return;
+    }
+  }
+
+  try {
+    await navigator.clipboard.writeText(link);
+    ui.openShare("Link copied");
+  } catch {
+    ui.openShare("Copy the link above to send it.");
+  }
+}
+
+/** Filed first, as it stands: once the live record is gone it would be on the web nowhere. */
+function stopSharing() {
+  file("stopped-sharing");
+  sharer.stop();
 }
 
 // -------------------------------------------------------------------- voice
@@ -264,6 +416,11 @@ ui.renderFirstServer(session.firstServer);
 ui.renderAutoEnds(autoEnds);
 ui.renderTouchLock(saved.touchLocked);
 show();
+
+// Sharing as it was left: on sends the current record, stopping the delete.
+renderShare();
+sharer.resume();
+window.addEventListener("online", () => sharer.online());
 
 // Tell the native side the page is listening, then what it should listen for.
 callNative("ready");
