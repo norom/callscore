@@ -20,8 +20,12 @@
  *
  * A failed send waits RETRY_MS, longer each time, or goes at once when the
  * phone is back online, and it sends whatever is current then: old states are
- * never queued. It is called from scoring code, so nothing in here throws to
- * its caller, and start()'s promise always resolves.
+ * never queued. A request with no answer after REQUEST_TIMEOUT_MS has failed:
+ * when the signal drops mid-request, fetch can wait for minutes, and every
+ * send would wait behind it.
+ *
+ * It is called from scoring code, so nothing in here throws to its caller,
+ * and start()'s promise always resolves.
  */
 
 import { claimRequest, publishRequest, isRefused } from "./firebase.js";
@@ -30,6 +34,7 @@ import { linkFor } from "./share-config.js";
 
 export const DEBOUNCE_MS = 1000;
 export const RETRY_MS = [2000, 5000, 15000, 30000];
+export const REQUEST_TIMEOUT_MS = 15000;
 
 // What became of a request.
 const LANDED = "landed";
@@ -81,12 +86,16 @@ export function createSharer({
   /** The only place that touches the network, behind the guard on mode. */
   async function request({ url, method, body }) {
     if (state.mode === "off" && !claiming) return FAILED;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     try {
-      const response = await fetch(url, { method, body });
+      const response = await fetch(url, { method, body, signal: controller.signal });
       if (response.status >= 200 && response.status < 300) return LANDED;
       return isRefused(response.status) ? REFUSED : FAILED;
     } catch {
-      return FAILED;
+      return FAILED; // no signal, or no answer in time
+    } finally {
+      clearTimeout(timeout);
     }
   }
 
@@ -275,6 +284,7 @@ export function createSharer({
     if (!retrying) wait(DEBOUNCE_MS, false);
   }
 
+  /** A request in flight is left alone: REQUEST_TIMEOUT_MS already bounds it. */
   function online() {
     if (retrying) flush();
   }
