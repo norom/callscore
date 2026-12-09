@@ -12,6 +12,11 @@
 # proof that check 4 stores is the one checks 6 and 7 try to reuse. The rules let
 # nobody delete owners/<id> or proof/<id>, so each run leaves about 200 bytes
 # behind; the last check deletes the pub data the run made.
+#
+# One case cannot be checked from outside, because no client can time a request to
+# the server's millisecond: a write that lands in the same millisecond as the
+# owner's last one, which the rules refuse by requiring that the stored proof is not
+# already now.
 set -euo pipefail
 
 if [ $# -lt 1 ] || [ $# -gt 2 ]; then
