@@ -44,3 +44,7 @@ test("names are trimmed, spaces collapsed, and cut at 40 characters", () => {
   assert.equal(cleanName(5), "");
   assert.deepEqual(parseNames({ A: 5, B: "  Саша " }), { A: "", B: "Саша" });
 });
+
+test("a cut never leaves half an emoji behind", () => {
+  assert.equal(cleanName("x".repeat(39) + "😀"), "x".repeat(39));
+});
