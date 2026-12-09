@@ -8,7 +8,7 @@
  * value or has storage blocked must still show a working scoreboard.
  */
 
-import { parseFormat } from "./record.js";
+import { parseFormat, parseNames } from "./record.js";
 
 const KEY = "padel-audio";
 const TEAMS = new Set(["A", "B"]);
@@ -25,6 +25,10 @@ export const EMPTY = Object.freeze({
   autoEnds: false,
   ended: false,
   touchLocked: false,
+  matchId: null,
+  names: Object.freeze({ A: "", B: "" }),
+  firstAt: null,
+  lastAt: null,
 });
 
 function readRaw(storage, key) {
@@ -45,6 +49,8 @@ function writeRaw(storage, key, value) {
     return false;
   }
 }
+
+const timeOrNull = (value) => (Number.isFinite(value) ? value : null);
 
 function parse(raw) {
   if (!raw) return EMPTY;
@@ -73,6 +79,10 @@ function parse(raw) {
     autoEnds: data.autoEnds === true,
     ended: data.ended === true,
     touchLocked: data.touchLocked === true,
+    matchId: typeof data.matchId === "string" && data.matchId ? data.matchId : null,
+    names: parseNames(data.names),
+    firstAt: timeOrNull(data.firstAt),
+    lastAt: timeOrNull(data.lastAt),
   };
 }
 
@@ -85,8 +95,22 @@ export function createStore(storage, key = KEY) {
       return read();
     },
 
-    savePoints(points) {
-      write({ ...read(), points: [...points] });
+    /** `at` is when the latest point was played; it dates the match's first and last point. */
+    savePoints(points, at) {
+      const current = read();
+      let { firstAt, lastAt } = current;
+      if (points.length === 0) {
+        firstAt = null;
+        lastAt = null;
+      } else if (Number.isFinite(at)) {
+        firstAt = firstAt ?? at;
+        lastAt = at;
+      }
+      write({ ...current, points: [...points], firstAt, lastAt });
+    },
+
+    saveMatchId(matchId) {
+      write({ ...read(), matchId });
     },
 
     saveFormat(format) {
@@ -113,9 +137,18 @@ export function createStore(storage, key = KEY) {
       write({ ...read(), touchLocked });
     },
 
-    /** A new match: no points yet, and the team that serves the first game. */
-    startMatch(firstServer) {
-      write({ ...read(), points: [], firstServer, ended: false });
+    /** A new match: no points yet, the team that serves the first game, its id and names. */
+    startMatch(firstServer, { matchId = null, names = { A: "", B: "" } } = {}) {
+      write({
+        ...read(),
+        points: [],
+        firstServer,
+        ended: false,
+        matchId,
+        names: parseNames(names),
+        firstAt: null,
+        lastAt: null,
+      });
     },
   };
 }

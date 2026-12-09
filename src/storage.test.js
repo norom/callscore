@@ -208,3 +208,53 @@ test("scoring leaves the touch lock alone", () => {
 
   assert.equal(createStore(storage).load().touchLocked, true);
 });
+
+const pick = ({ firstAt, lastAt }) => ({ firstAt, lastAt });
+
+test("point times follow the point list", () => {
+  const storage = fakeStorage();
+  const store = createStore(storage);
+  store.savePoints(["A"], 1000);
+  store.savePoints(["A", "B"], 2000);
+  assert.deepEqual(pick(createStore(storage).load()), { firstAt: 1000, lastAt: 2000 });
+  store.savePoints([], 3000);
+  assert.deepEqual(pick(createStore(storage).load()), { firstAt: null, lastAt: null });
+});
+
+test("a new match carries its id and names, and no point times", () => {
+  const storage = fakeStorage();
+  const store = createStore(storage);
+  store.savePoints(["A"], 1000);
+  store.startMatch("B", { matchId: "m2", names: { A: "Петя", B: "" } });
+  const loaded = createStore(storage).load();
+  assert.equal(loaded.matchId, "m2");
+  assert.deepEqual(loaded.names, { A: "Петя", B: "" });
+  assert.equal(loaded.firstAt, null);
+});
+
+test("a v0.3.0 record loads with defaults", () => {
+  const old = '{"points":["A","B"],"firstServer":"B","format":{"kind":"unlimited"},"swapped":false,"autoEnds":false,"ended":false,"touchLocked":false}';
+  const loaded = createStore(fakeStorage({ "padel-audio": old })).load();
+  assert.deepEqual(loaded.points, ["A", "B"]);
+  assert.equal(loaded.matchId, null);
+  assert.deepEqual(loaded.names, { A: "", B: "" });
+  assert.equal(loaded.firstAt, null);
+});
+
+test("hostile names and ids are cleaned", () => {
+  const raw = JSON.stringify({ matchId: 7, names: { A: 5, B: "x".repeat(100) }, firstAt: "soon" });
+  const loaded = createStore(fakeStorage({ "padel-audio": raw })).load();
+  assert.equal(loaded.matchId, null);
+  assert.deepEqual(loaded.names, { A: "", B: "x".repeat(40) });
+  assert.equal(loaded.firstAt, null);
+});
+
+test("a non-finite time leaves the times alone, and the id is saved on its own", () => {
+  const storage = fakeStorage();
+  const store = createStore(storage);
+  store.savePoints(["A"], 1000);
+  store.savePoints(["A", "B"], NaN);
+  assert.deepEqual(pick(createStore(storage).load()), { firstAt: 1000, lastAt: 1000 });
+  store.saveMatchId("abc");
+  assert.equal(createStore(storage).load().matchId, "abc");
+});

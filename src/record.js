@@ -40,7 +40,10 @@ export function parseFormat(value) {
 /** A team name as typed: no stray spaces, one line's worth, never too long. */
 export function cleanName(text) {
   if (typeof text !== "string") return "";
-  return text.trim().replace(/\s+/g, " ").slice(0, MAX_NAME);
+  const cut = text.trim().replace(/\s+/g, " ").slice(0, MAX_NAME);
+  // Length is counted in UTF-16 units, as the database rules count it, so an
+  // emoji can be cut in half: drop the orphaned first half.
+  return /[\uD800-\uDBFF]$/.test(cut) ? cut.slice(0, -1) : cut;
 }
 
 export function parseNames(value) {

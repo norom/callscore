@@ -5,6 +5,7 @@
 import { derive, addPoint, pointLabel, setScores, BEST_OF_3, UNLIMITED_SETS } from "./match.js";
 import { deriveAmericano, addAmericanoPoint, americanoLabel } from "./americano.js";
 import { createStore } from "./storage.js";
+import { randomId, MATCH_ID_LENGTH } from "./ids.js";
 import { createSession, commit, undo } from "./session.js";
 import { serverAt } from "./serve.js";
 import { endsChanged } from "./ends.js";
@@ -13,7 +14,12 @@ import { createUI } from "./ui.js";
 
 const store = createStore(window.localStorage);
 
-const saved = store.load();
+let saved = store.load();
+if (!saved.matchId) {
+  store.saveMatchId(randomId(MATCH_ID_LENGTH));
+  saved = store.load();
+}
+let matchId = saved.matchId;
 let format = saved.format;
 let swapped = saved.swapped;
 let autoEnds = saved.autoEnds;
@@ -133,7 +139,7 @@ function apply(next) {
 
   const before = session.points;
   session = next;
-  store.savePoints(session.points);
+  store.savePoints(session.points, Date.now());
   show();
 
   // Flash whoever just scored — the at-distance sign that it landed. An undo or
