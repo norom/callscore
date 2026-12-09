@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Callscore — live</title>
+<meta name="description" content="Courtside padel scoreboard scored by voice.">
+<meta name="theme-color" content="#080d13">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="./icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body class="watch">
+
+<div class="board">
+
+  <header class="bar">
+    <span class="format" id="format"></span>
+    <span class="watch-status" id="watchStatus" role="status" aria-live="polite"></span>
+  </header>
+
+  <main class="court">
+    <section class="side side--a" id="sideA">
+      <h2 class="team"><span class="team-name" id="nameLabelA">Team A</span><span class="serve" id="serveA" title="Serving" hidden></span></h2>
+      <div class="score" id="scoreA">0</div>
+      <dl class="stats">
+        <div class="stat"><dt>Sets</dt><dd id="setsA">0</dd></div>
+        <div class="stat"><dt>Games</dt><dd id="gamesA">0</dd></div>
+      </dl>
+    </section>
+
+    <div class="net">
+      <div class="net-stack">
+        <span class="net-result" id="netResult" hidden></span>
+        <span class="net-badge" id="netBadge"></span>
+      </div>
+    </div>
+
+    <span class="score score-probe" id="scoreProbe" aria-hidden="true">AD</span>
+
+    <section class="side side--b" id="sideB">
+      <h2 class="team"><span class="team-name" id="nameLabelB">Team B</span><span class="serve" id="serveB" title="Serving" hidden></span></h2>
+      <div class="score" id="scoreB">0</div>
+      <dl class="stats">
+        <div class="stat"><dt>Sets</dt><dd id="setsB">0</dd></div>
+        <div class="stat"><dt>Games</dt><dd id="gamesB">0</dd></div>
+      </dl>
+    </section>
+  </main>
+
+</div>
+
+<section class="watch-results">
+  <h2>Past results</h2>
+  <ul class="results" id="resultsList"></ul>
+</section>
+
+<script type="module" src="./src/watch.js"></script>
+</body>
+</html>
