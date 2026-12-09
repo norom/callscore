@@ -139,6 +139,19 @@ body {
   }
 }
 
+/* The narrowest phones need the last few pixels for Share and its dot. */
+@media (max-width: 420px) {
+  .bar-btn {
+    padding: 0 5px;
+    min-width: 30px;
+    letter-spacing: 0.02em;
+  }
+
+  .bar-btn + .bar-btn {
+    margin-left: 4px;
+  }
+}
+
 .bar-btn:active {
   background: var(--rule);
   color: var(--ink);
@@ -532,6 +545,15 @@ body {
   margin-left: 8px;
 }
 
+/* A button left out of a row does not leave its gap behind. */
+.sheet-actions [hidden] + button {
+  margin-left: 0;
+}
+
+.sheet-actions + .sheet-actions {
+  margin-top: 8px;
+}
+
 .sheet-actions button {
   flex: 1 1 0;
   font-family: var(--display);
@@ -809,8 +831,11 @@ body {
 }
 
 /* Locked, the buttons that cannot be used make way for the way out. The fill
-   runs across the lock while it is held, so a hold can be seen to be working. */
-.board[data-locked] .bar-btn:not(.bar-btn--lock):not(.bar-btn--mic) {
+   runs across the lock while it is held, so a hold can be seen to be working.
+   Voice and Share stay while they have a dot to show, as that is news, but
+   they cannot be pressed either. */
+.board[data-locked] .bar-btn:not(.bar-btn--lock):not(.bar-btn--mic):not(.bar-btn--share),
+.board[data-locked] .bar-btn--share[data-share="off"] {
   display: none;
 }
 
@@ -859,4 +884,181 @@ body {
 
 .bar-btn--mic[data-mic="phone"]::before {
   background: #ffb347;
+}
+
+/* --------------------------------------------------------------------- share */
+
+/* Like Voice's dot, shown only while sharing: green once the last send landed,
+   amber while one is on its way, being retried, or taking the board down. */
+.bar-btn--share[data-share="ok"]::before,
+.bar-btn--share[data-share="busy"]::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.bar-btn--share[data-share="ok"]::before {
+  background: #45d483;
+}
+
+.bar-btn--share[data-share="busy"]::before {
+  background: #ffb347;
+}
+
+/* The word where the bar has room; upright, the bar cannot fit it beside End
+   match and New match, so it becomes a glyph, as the lock and ⇄ are. */
+.share-icon {
+  display: none;
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+}
+
+@media (max-width: 480px) {
+  .share-icon {
+    display: inline-block;
+  }
+
+  .share-word {
+    display: none;
+  }
+
+  .bar-btn--share[data-share]::before {
+    margin-right: 5px;
+  }
+}
+
+/* The link itself, so it can be read out or copied by hand. */
+.sheet .share-link {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--ink);
+  background: #0b1017;
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  padding: 9px 10px;
+  word-break: break-all;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.sheet .share-problem {
+  color: var(--ink);
+}
+
+/* Sharing could not start: only the reason, and Done. */
+#shareSheet[data-problem] .share-on {
+  display: none;
+}
+
+#shareSheet[data-problem] #shareDone {
+  margin-left: 0;
+}
+
+#shareSheet[data-problem] .sheet-actions {
+  margin-top: 14px;
+}
+
+/* ------------------------------------------------------------------- results */
+
+/* The list scrolls inside the sheet, so Done never scrolls out of reach. */
+.results {
+  list-style: none;
+  margin-bottom: 0;
+  padding: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.result {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.result:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+/* Delete sits beside the date, so the score line has the whole width. */
+.result-score,
+.result-how {
+  grid-column: 1 / -1;
+}
+
+.result-when {
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+/* Team A on the left, as on the web page; names in full, wrapping if long.
+   The sets take at most 40%, so a long Unlimited session wraps there rather
+   than squeezing the names to a letter a line. */
+.result-score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(40%) minmax(0, 1fr);
+  align-items: baseline;
+  margin-top: 4px;
+}
+
+.result-team {
+  font-size: 13.5px;
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+
+.result-team--b {
+  text-align: right;
+}
+
+.result-sets {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  margin: 0 8px;
+}
+
+.result-how {
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+.result--none {
+  display: block;
+  font-size: 13.5px;
+  color: var(--ink-faint);
+}
+
+.result-delete {
+  grid-column: 2;
+  grid-row: 1;
+  margin-left: 12px;
+  min-width: 76px;
+  min-height: 36px;
+  padding: 0 10px;
+  font-family: var(--display);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* Asking "Delete?": a second tap within three seconds does it. */
+.result-delete[data-asking],
+.sheet-actions button[data-asking] {
+  background: var(--ball);
+  border-color: var(--ball);
+  color: #12180a;
 }

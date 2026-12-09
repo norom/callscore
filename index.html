@@ -28,6 +28,14 @@
     </button>
     <button class="bar-btn" id="fullscreenBtn" title="Full screen" aria-label="Full screen">⛶</button>
     <button class="bar-btn" id="swapBtn" title="Change ends" aria-label="Change ends">⇄</button>
+    <!-- No spaces between the parts: one would sit between the dot and the glyph. -->
+    <button class="bar-btn bar-btn--share" id="shareBtn" data-share="off" aria-label="Share" title="Share the match"><svg
+        class="share-icon" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M10.6 4.6 5.4 7.3M5.4 8.7l5.2 2.7" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <circle cx="12" cy="3.8" r="2.2" fill="currentColor"/>
+        <circle cx="4" cy="8" r="2.2" fill="currentColor"/>
+        <circle cx="12" cy="12.2" r="2.2" fill="currentColor"/>
+      </svg><span class="share-word">Share</span></button>
     <button class="bar-btn bar-btn--mic" id="voiceBtn" data-mic="none">Voice</button>
     <button class="bar-btn" id="endBtn" hidden>End match</button>
     <button class="bar-btn" id="newBtn">New match</button>
@@ -120,6 +128,7 @@
     </div>
 
     <div class="sheet-actions">
+      <button id="confirmResults">Past results</button>
       <button id="confirmCancel">Keep playing</button>
     </div>
   </div>
@@ -153,6 +162,39 @@
     <div class="sheet-actions">
       <button id="voiceCopy">Copy report</button>
       <button id="voiceDone" class="danger">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- Share: the link friends watch from, while sharing is on; or why it could not start -->
+<div class="sheet" id="shareSheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <h2 id="shareTitle">Share the match</h2>
+    <p class="share-on">Anyone with this link sees the score as it changes, and your past results.</p>
+    <p class="share-on share-link" id="shareLink"></p>
+    <p class="share-problem" id="shareProblem" hidden></p>
+
+    <div class="sheet-actions share-on">
+      <button id="shareSend">Send link</button>
+      <button id="shareResults">Results</button>
+    </div>
+    <div class="sheet-actions">
+      <button id="shareStop" class="danger share-on">Stop sharing</button>
+      <button id="shareDone">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- Results: past matches, newest first, each one deletable -->
+<div class="sheet" id="resultsSheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="resultsTitle">
+    <h2 id="resultsTitle">Past results</h2>
+    <ul class="results" id="resultsList"></ul>
+    <p id="resultsNote" hidden>Deletions reach the web page next time you share.</p>
+
+    <div class="sheet-actions">
+      <button id="resultsDeleteAll">Delete all results</button>
+      <button id="resultsDone">Done</button>
     </div>
   </div>
 </div>

@@ -1,5 +1,6 @@
 import { createBoardUI } from "./board-ui.js";
 import { cleanName } from "./record.js";
+import { askFirst, renderResults } from "./results-ui.js";
 
 /**
  * On-screen controls around the board.
@@ -38,6 +39,20 @@ export function createUI(handlers) {
     voiceCopy: el("voiceCopy"),
     voiceStatus: el("voiceStatus"),
     voiceLog: el("voiceLog"),
+    shareBtn: el("shareBtn"),
+    shareSheet: el("shareSheet"),
+    shareLink: el("shareLink"),
+    shareProblem: el("shareProblem"),
+    shareSend: el("shareSend"),
+    shareResults: el("shareResults"),
+    shareStop: el("shareStop"),
+    shareDone: el("shareDone"),
+    confirmResults: el("confirmResults"),
+    resultsSheet: el("resultsSheet"),
+    resultsList: el("resultsList"),
+    resultsNote: el("resultsNote"),
+    resultsDeleteAll: el("resultsDeleteAll"),
+    resultsDone: el("resultsDone"),
   };
 
   const board = createBoardUI();
@@ -74,6 +89,8 @@ export function createUI(handlers) {
   }
 
   function confirmNewMatch() {
+    // From the match each time, so names typed and then cancelled do not linger.
+    fillNames();
     openSheet(nodes.confirmSheet);
   }
 
@@ -83,10 +100,17 @@ export function createUI(handlers) {
       : { kind: row.dataset.kind };
   }
 
-  /** Fills the two team-name boxes, so a new match starts from the last one's names. */
-  function renderNames(names) {
+  let names = { A: "", B: "" };
+
+  function fillNames() {
     nodes.nameA.value = names.A;
     nodes.nameB.value = names.B;
+  }
+
+  /** Fills the two team-name boxes, so a new match starts from the last one's names. */
+  function renderNames(current) {
+    names = current;
+    fillNames();
   }
 
   function renderAutoEnds(on) {
@@ -171,6 +195,57 @@ export function createUI(handlers) {
     },
     true,
   );
+
+  // --------------------------------------------------------------- sharing
+
+  /** The dot: green once the last send landed, amber while one is on its way, none when off. */
+  function renderShare({ status, link }) {
+    nodes.shareBtn.dataset.share = status === "ok" ? "ok" : status === "off" ? "off" : "busy";
+    nodes.shareLink.textContent = link ?? "";
+  }
+
+  // These open after a wait on the network, by which time the screen may have
+  // been locked; a sheet over a locked screen could not be closed, as it
+  // would cover the lock too.
+
+  /** The sheet while sharing is on, with a note under the link if there is one. */
+  function openShare(note = "") {
+    if (touchLocked) return;
+    nodes.shareSheet.removeAttribute("data-problem");
+    nodes.shareProblem.textContent = note;
+    nodes.shareProblem.hidden = !note;
+    openSheet(nodes.shareSheet);
+  }
+
+  /** Why sharing could not start, and only Done. */
+  function showShareProblem(text) {
+    if (touchLocked) return;
+    nodes.shareSheet.setAttribute("data-problem", "");
+    nodes.shareProblem.textContent = text;
+    nodes.shareProblem.hidden = false;
+    openSheet(nodes.shareSheet);
+  }
+
+  // --------------------------------------------------------------- results
+
+  let results = { entries: [], sharing: false };
+
+  function renderResultsList(entries, { sharing }) {
+    results = { entries, sharing };
+    renderResults(nodes.resultsList, entries, handlers.onDeleteResult);
+    nodes.resultsNote.hidden = sharing;
+    nodes.resultsDeleteAll.hidden = entries.length === 0;
+  }
+
+  const resetDeleteAll = askFirst(nodes.resultsDeleteAll, () => handlers.onDeleteAllResults());
+
+  /** Drawn afresh, so no delete is still asking from the last time it was open. */
+  function openResults(from) {
+    closeSheet(from);
+    resetDeleteAll();
+    renderResultsList(results.entries, { sharing: results.sharing });
+    openSheet(nodes.resultsSheet);
+  }
 
   // ------------------------------------------------------ voice diagnostics
 
@@ -316,6 +391,17 @@ export function createUI(handlers) {
 
   nodes.fullscreenBtn.addEventListener("click", toggleFullscreen);
 
+  nodes.shareBtn.addEventListener("click", () => handlers.onShare());
+  nodes.shareSend.addEventListener("click", () => handlers.onShareSend());
+  nodes.shareResults.addEventListener("click", () => openResults(nodes.shareSheet));
+  nodes.shareStop.addEventListener("click", () => {
+    closeSheet(nodes.shareSheet);
+    handlers.onStopSharing();
+  });
+  nodes.shareDone.addEventListener("click", () => closeSheet(nodes.shareSheet));
+  nodes.confirmResults.addEventListener("click", () => openResults(nodes.confirmSheet));
+  nodes.resultsDone.addEventListener("click", () => closeSheet(nodes.resultsSheet));
+
   // The wrapper is already immersive, so the button would do nothing there.
   if (window.PadelNative) nodes.fullscreenBtn.hidden = true;
 
@@ -331,6 +417,10 @@ export function createUI(handlers) {
     clearHeard: board.clearHeard,
     showVoiceStatus,
     logVoice,
+    renderShare,
+    openShare,
+    showShareProblem,
+    renderResultsList,
   };
 }
 
