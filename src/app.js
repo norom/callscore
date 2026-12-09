@@ -103,12 +103,13 @@ function apply(next) {
   session = next;
   const now = Date.now();
   store.savePoints(session.points, now);
-  // The rule storage applies: no points, no times; else first kept, last is now.
+  // The rule storage applies: no points, no times; the first point dates the
+  // start (a v0.3.0 match played on has none), and the last is now.
   if (session.points.length === 0) {
     firstAt = null;
     lastAt = null;
   } else {
-    firstAt = firstAt ?? now;
+    if (before.length === 0) firstAt = now;
     lastAt = now;
   }
   show();
@@ -270,6 +271,9 @@ async function share() {
   const result = await sharer.start();
   starting = false;
 
+  // The link box is drawn when the dot changes, and a point scored during the
+  // first send keeps the dot amber past this: "Link copied" must show the link.
+  renderShare();
   if (result.ok) shareLink(result.link);
   else ui.showShareProblem(NO_INTERNET);
 }

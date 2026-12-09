@@ -42,6 +42,11 @@ test("an unlimited match ended by hand reads as ended", () => {
 test("a match replaced while in play reads as not finished", () => {
   assert.equal(outcomeOf(m({ format: { kind: "unlimited" }, points: "A" })).kind, "not-finished");
 });
+test("a match with no game won yet still shows a score", () => {
+  assert.equal(historyLine(entryOf(m({ points: "AB" }), at)).sets, "0:0");
+  assert.equal(historyLine(entryOf(m({ format: { kind: "unlimited" }, points: "A" }), at)).sets, "0:0");
+  assert.equal(historyLine(entryOf(m({ points: game("A") }), at)).sets, "1:0");
+});
 test("a level Americano round is a draw", () => {
   const line = historyLine(entryOf(m({ format: { kind: "americano", target: 2 }, points: "AB" }), at));
   assert.equal(line.outcome, "draw");
