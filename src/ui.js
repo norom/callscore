@@ -1,4 +1,5 @@
 import { createBoardUI } from "./board-ui.js";
+import { cleanName } from "./record.js";
 
 /**
  * On-screen controls around the board.
@@ -27,6 +28,8 @@ export function createUI(handlers) {
     fullscreenBtn: el("fullscreenBtn"),
     confirmSheet: el("confirmSheet"),
     confirmCancel: el("confirmCancel"),
+    nameA: el("nameA"),
+    nameB: el("nameB"),
     endSheet: el("endSheet"),
     endCancel: el("endCancel"),
     endConfirm: el("endConfirm"),
@@ -78,6 +81,12 @@ export function createUI(handlers) {
     return row.dataset.kind === "americano"
       ? { kind: "americano", target: Number(row.dataset.target) }
       : { kind: row.dataset.kind };
+  }
+
+  /** Fills the two team-name boxes, so a new match starts from the last one's names. */
+  function renderNames(names) {
+    nodes.nameA.value = names.A;
+    nodes.nameB.value = names.B;
   }
 
   function renderAutoEnds(on) {
@@ -266,10 +275,27 @@ export function createUI(handlers) {
   nodes.autoEnds.addEventListener("change", () => handlers.onAutoEnds(nodes.autoEnds.checked));
   nodes.confirmCancel.addEventListener("click", () => closeSheet(nodes.confirmSheet));
 
+  // Enter is "done": close the keyboard rather than leave it up over the sheet.
+  for (const input of [nodes.nameA, nodes.nameB]) {
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        input.blur();
+      }
+    });
+    // Lets the box be seen above the keyboard once the sheet has made room.
+    input.addEventListener("focus", () => input.scrollIntoView({ block: "center" }));
+  }
+
   for (const row of document.querySelectorAll(".format-row")) {
+    // Pressing a row must not take focus from a box: the keyboard would close,
+    // the sheet would move under the finger, and the tap would be lost.
+    row.addEventListener("mousedown", (event) => event.preventDefault());
     row.addEventListener("click", () => {
+      const names = { A: cleanName(nodes.nameA.value), B: cleanName(nodes.nameB.value) };
+      if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
       closeSheet(nodes.confirmSheet);
-      handlers.onNewMatch(formatOf(row), chosenServer);
+      handlers.onNewMatch(formatOf(row), chosenServer, names);
     });
   }
 
@@ -293,14 +319,11 @@ export function createUI(handlers) {
   // The wrapper is already immersive, so the button would do nothing there.
   if (window.PadelNative) nodes.fullscreenBtn.hidden = true;
 
-  window.addEventListener("resize", board.fitScores);
-  // Android reports the new size a beat after the rotation animation.
-  window.addEventListener("orientationchange", () => setTimeout(board.fitScores, 150));
-
   return {
     render,
     flash: board.flash,
     renderFormats,
+    renderNames,
     renderFirstServer,
     renderAutoEnds,
     renderTouchLock,
