@@ -443,6 +443,9 @@ body {
   align-items: center;
   justify-content: center;
   padding: 18px;
+  /* The Android side sets --keyboard to the keyboard's height, so the card can
+     scroll above it. Unset in a plain browser. */
+  padding-bottom: calc(18px + var(--keyboard, 0px));
   z-index: 10;
 }
 
@@ -464,6 +467,38 @@ body {
 
 .sheet-card > * + * {
   margin-top: 14px;
+}
+
+.name-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.name-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  /* body turns selection off; a text box has to take it back. */
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.name-input--a { background: var(--court-a); border-color: #1b4d78; }
+.name-input--b { background: var(--court-b); border-color: #e06a1c; }
+
+.name-input::placeholder {
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.name-input:focus-visible {
+  outline: 2px solid var(--ball);
+  outline-offset: 2px;
 }
 
 .sheet h2 {

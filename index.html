@@ -76,6 +76,15 @@
     <h2 id="confirmTitle">Start a new match</h2>
     <p>Choosing a format clears the current score.</p>
 
+    <div class="name-pick">
+      <input class="name-input name-input--a" id="nameA" type="text" maxlength="40"
+        enterkeyhint="done" autocomplete="off" autocapitalize="words"
+        placeholder="Team A — names (optional)" aria-label="Team A names">
+      <input class="name-input name-input--b" id="nameB" type="text" maxlength="40"
+        enterkeyhint="done" autocomplete="off" autocapitalize="words"
+        placeholder="Team B — names (optional)" aria-label="Team B names">
+    </div>
+
     <div class="serve-pick" role="group" aria-labelledby="servePickTitle">
       <span class="serve-pick-title" id="servePickTitle">First serve</span>
       <button class="serve-option" data-team="A">Team A</button>

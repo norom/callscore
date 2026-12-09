@@ -24,6 +24,10 @@ let format = saved.format;
 let swapped = saved.swapped;
 let autoEnds = saved.autoEnds;
 let ended = saved.ended;
+// What the store holds about names and times, kept current beside its writes.
+let names = saved.names;
+let firstAt = saved.firstAt;
+let lastAt = saved.lastAt;
 let session = createSession({ ...saved, rules: rulesOf(saved.format) });
 
 const ui = createUI({
@@ -50,9 +54,9 @@ function currentMatch() {
     swapped,
     autoEnds,
     ended,
-    names: saved.names,
-    firstAt: saved.firstAt,
-    lastAt: saved.lastAt,
+    names,
+    firstAt,
+    lastAt,
   };
 }
 
@@ -74,7 +78,16 @@ function apply(next) {
 
   const before = session.points;
   session = next;
-  store.savePoints(session.points, Date.now());
+  const now = Date.now();
+  store.savePoints(session.points, now);
+  // The rule storage applies: no points, no times; else first kept, last is now.
+  if (session.points.length === 0) {
+    firstAt = null;
+    lastAt = null;
+  } else {
+    firstAt = firstAt ?? now;
+    lastAt = now;
+  }
   show();
 
   // Flash whoever just scored — the at-distance sign that it landed. An undo or
@@ -127,15 +140,21 @@ function setTouchLocked(on) {
   ui.renderTouchLock(on);
 }
 
-function newMatch(chosen, firstServer) {
+function newMatch(chosen, firstServer, chosenNames) {
   format = chosen;
+  names = chosenNames;
+  matchId = randomId(MATCH_ID_LENGTH);
+  firstAt = null;
+  lastAt = null;
   session = createSession({ points: [], firstServer, rules: rulesOf(chosen) });
   swapped = false;
   ended = false;
   store.saveSwapped(false);
 
   store.saveFormat(format);
-  store.startMatch(firstServer);
+  store.startMatch(firstServer, { matchId, names });
+
+  ui.renderNames(names);
 
   ui.renderFormats(format);
   syncVoiceEnabled();
@@ -240,6 +259,7 @@ document.addEventListener("visibilitychange", () => {
 // ------------------------------------------------------------------- start
 
 ui.renderFormats(format);
+ui.renderNames(names);
 ui.renderFirstServer(session.firstServer);
 ui.renderAutoEnds(autoEnds);
 ui.renderTouchLock(saved.touchLocked);
