@@ -6,14 +6,20 @@
  * same multi-location PATCH at the root also writes `proof/<id>/<key>` as the
  * server's timestamp, where `<key>` is this install's secret, stored once in
  * `owners/<id>`. So every publish carries that proof.
+ *
+ * Writes ask for `print=silent`: the database then answers 204 with no body
+ * instead of echoing the whole write back, up to 50 KB of history over mobile
+ * data for nothing. Only the status is read.
  */
 
 /** Firebase fills this in with its own clock, so a phone's wrong clock cannot fake a proof. */
 export const SERVER_TIME = Object.freeze({ ".sv": "timestamp" });
 
+const SILENT = "?print=silent";
+
 /** Registers the install's key under its id; the rules allow this only once per id. */
 export function claimRequest(db, id, key) {
-  return { url: `${db}/owners/${id}.json`, method: "PUT", body: JSON.stringify(key) };
+  return { url: `${db}/owners/${id}.json${SILENT}`, method: "PUT", body: JSON.stringify(key) };
 }
 
 /**
@@ -35,7 +41,7 @@ export function publishRequest(db, id, key, { live, history } = {}) {
       : Object.fromEntries(history.map((entry) => [entry.id, entry]));
   }
 
-  return { url: `${db}/.json`, method: "PATCH", body: JSON.stringify(body) };
+  return { url: `${db}/.json${SILENT}`, method: "PATCH", body: JSON.stringify(body) };
 }
 
 /** Where a viewer reads the whole public node: live record and history. */

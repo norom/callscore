@@ -119,6 +119,15 @@ const pickMode = ({ claimed, mode }) => ({ claimed, mode });
 const settle = () => new Promise((r) => setImmediate(r));
 const I = "I".repeat(20);
 
+/** What a request carried: "claim", "both", "live" (the record or its deletion) or "history". */
+function kindOf({ method, body }) {
+  if (method === "PUT") return "claim";
+  const live = `pub/${I}/live` in body;
+  const history = `pub/${I}/history` in body;
+  if (live && history) return "both";
+  return live ? "live" : "history";
+}
+
 function setup({ storage = fakeStorage(), replies = [], history, getLive = () => wire(), onStatus } = {}) {
   const timers = fakeTimers();
   const { fetch, calls, release } = fakeFetch([...replies]);
@@ -480,4 +489,133 @@ test("a claim or probe that never answers at the first share leaves sharing off"
   assert.deepEqual(await probing, { ok: false });
   assert.deepEqual(pickMode(probe.shareStore.load()), { claimed: false, mode: "off" });
   assert.deepEqual(probe.calls.map((c) => c.method), ["PUT", "PATCH"]);
+});
+
+// The live record and the history apart: a history problem never holds up the board.
+
+test("a history upload that keeps timing out does not hold back live updates", async () => {
+  const live = { p: "A" };
+  const { sharer, calls, timers, historyStore } = await sharing({
+    replies: ["hold", 200, "hold", 200, "hold", 200, 200], getLive: () => live,
+  });
+  const kinds = () => calls.map(kindOf);
+
+  // A match filed with its last point: the two go together, and get no answer.
+  live.p = "AB"; sharer.changed();
+  historyStore.save([entry("a")]); sharer.historyChanged();
+  timers.advance(DEBOUNCE_MS); await settle();
+  timers.advance(REQUEST_TIMEOUT_MS); await settle();
+  assert.equal(sharer.status(), "retrying");
+
+  // The retry sends the board alone; once it lands, the history follows on its own.
+  timers.advance(RETRY_MS[0]); await settle();
+  assert.deepEqual(kinds(), ["both", "live", "history"]);
+  assert.equal(calls[1].body[`pub/${I}/live`].p, "AB");
+
+  // A point while the history is out: the history gives way, and the board
+  // goes a second after the point, not when the history gives up.
+  live.p = "ABA"; sharer.changed(); timers.advance(DEBOUNCE_MS); await settle();
+  assert.equal(calls[2].signal.aborted, true);
+  assert.deepEqual(kinds().slice(3), ["live"]);
+  assert.equal(calls[3].body[`pub/${I}/live`].p, "ABA");
+  assert.equal(sharer.status(), "retrying", "the history is still to go");
+
+  // The history waits its own back-off, and gets no answer again.
+  timers.advance(RETRY_MS[0]); await settle();
+  assert.deepEqual(kinds().slice(4), ["history"]);
+  timers.advance(REQUEST_TIMEOUT_MS); await settle();
+
+  // A point while it waits longer goes out after the usual second.
+  live.p = "ABAB"; sharer.changed(); timers.advance(DEBOUNCE_MS); await settle();
+  assert.deepEqual(kinds().slice(5), ["live"]);
+  assert.equal(calls[5].body[`pub/${I}/live`].p, "ABAB");
+
+  timers.advance(RETRY_MS[1] - DEBOUNCE_MS); await settle();
+  assert.deepEqual(kinds().slice(6), ["history"]);
+  assert.ok(calls[6].body[`pub/${I}/history`].a);
+  assert.equal(historyStore.load().dirty, false);
+  assert.equal(sharer.status(), "ok");
+  assert.equal(timers.pending, 0);
+});
+
+test("a refused history does not hold back the board, and is not sent again until it changes", async () => {
+  const live = { p: "A" };
+  const { sharer, calls, timers, historyStore } = await sharing({
+    replies: [401, 401, 200, 401, 200, 200, 200], getLive: () => live,
+  });
+  const kinds = () => calls.map(kindOf);
+
+  live.p = "AB"; sharer.changed();
+  historyStore.save([entry("bad")]); sharer.historyChanged();
+  timers.advance(DEBOUNCE_MS); await settle();
+  // Refused together, and the id is still ours: the board goes alone, then
+  // the history, which is refused again.
+  assert.deepEqual(kinds(), ["both", "claim", "live", "history"]);
+  assert.equal(calls[2].body[`pub/${I}/live`].p, "AB");
+  assert.equal(sharer.status(), "ok");
+
+  live.p = "ABA"; sharer.changed(); timers.advance(DEBOUNCE_MS); await settle();
+  sharer.online(); timers.advance(10 * 60_000); await settle();
+  assert.deepEqual(kinds().slice(4), ["live"]);
+  assert.equal(historyStore.load().dirty, true);
+
+  // Once the list changes it goes again, still on its own.
+  historyStore.save([entry("good")]); sharer.historyChanged();
+  timers.advance(DEBOUNCE_MS); await settle();
+  assert.deepEqual(kinds().slice(5), ["history"]);
+  assert.equal(historyStore.load().dirty, false);
+
+  // It landed, so the two travel together again.
+  live.p = "ABAB"; sharer.changed();
+  historyStore.save([entry("good"), entry("next")]); sharer.historyChanged();
+  timers.advance(DEBOUNCE_MS); await settle();
+  assert.deepEqual(kinds().slice(6), ["both"]);
+  assert.equal(sharer.status(), "ok");
+});
+
+test("a stop finishes even when the history going with it is refused", async () => {
+  const { sharer, calls, timers, historyStore, shareStore } = await sharing({ replies: [401, 401, 200] });
+  historyStore.save([entry("bad")]); sharer.historyChanged();
+  sharer.stop(); await settle();
+  assert.deepEqual(calls.map(kindOf), ["both", "claim", "live"]);
+  assert.equal(calls[2].body[`pub/${I}/live`], null);
+  assert.equal(shareStore.load().mode, "off");
+  assert.equal(sharer.status(), "off");
+  assert.equal(historyStore.load().dirty, true, "it stays marked for the next share");
+  assert.equal(timers.pending, 0);
+  timers.advance(10 * 60_000); await settle();
+  assert.equal(calls.length, 3);
+});
+
+test("a stop finishes when the history going with it gets no answer, and the history goes with the next share", async () => {
+  const { sharer, calls, timers, historyStore, shareStore } = await sharing({ replies: ["hold", 200, 200, 200] });
+  historyStore.save([entry("a")]); sharer.historyChanged();
+  sharer.stop(); await settle();
+  timers.advance(REQUEST_TIMEOUT_MS); await settle();
+  timers.advance(RETRY_MS[0]); await settle();
+  assert.deepEqual(calls.map(kindOf), ["both", "live"]);
+  assert.equal(calls[1].body[`pub/${I}/live`], null);
+  assert.equal(shareStore.load().mode, "off");
+  assert.equal(historyStore.load().dirty, true);
+
+  assert.equal((await sharer.start()).ok, true); await settle();
+  assert.deepEqual(calls.slice(2).map(kindOf), ["live", "history"]);
+  assert.ok(calls[3].body[`pub/${I}/history`].a);
+  assert.equal(historyStore.load().dirty, false);
+});
+
+test("after the database is cleared, claiming the id again puts the whole history back", async () => {
+  const { sharer, calls, timers, historyStore } = await sharing({ replies: [401, 200, 200], history: [entry("a")] });
+  assert.equal(historyStore.load().dirty, false, "it went up with the first share");
+  sharer.changed(); timers.advance(DEBOUNCE_MS); await settle();
+  assert.deepEqual(calls.map(kindOf), ["live", "claim", "both"]);
+  assert.ok(calls[2].body[`pub/${I}/history`].a);
+  assert.equal(sharer.status(), "ok");
+});
+
+test("a write answered 204, as print=silent asks, has landed", async () => {
+  const { sharer, calls } = setup({ replies: [204, 204] });
+  assert.equal((await sharer.start()).ok, true);
+  assert.ok(calls.every((c) => c.url.endsWith("?print=silent")));
+  assert.equal(sharer.status(), "ok");
 });
