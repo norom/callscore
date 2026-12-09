@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.media.AudioManager
@@ -44,6 +45,10 @@ class MainActivity : Activity() {
 
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
+        // Say it outright: with the decor not fitting system windows, resize
+        // leaves the page alone but still reports the keyboard through insets.
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+
         // The tones are call audio, so the volume keys should move call volume
         // even in the quiet between them.
         volumeControlStream = AudioManager.STREAM_VOICE_CALL
@@ -71,6 +76,19 @@ class MainActivity : Activity() {
             setBackgroundColor(0xFF080D13.toInt())
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
+
+            // The window is edge-to-edge, so the keyboard never resizes the page:
+            // its height reaches the page as --keyboard instead, and the page
+            // lifts what the keyboard would cover. The insets go on to the
+            // WebView untouched, which still needs them.
+            setOnApplyWindowInsetsListener { v, insets ->
+                val px = insets.getInsets(WindowInsets.Type.ime()).bottom / resources.displayMetrics.density
+                evaluateJavascript(
+                    "document.documentElement.style.setProperty('--keyboard','${px}px')",
+                    null,
+                )
+                v.onApplyWindowInsets(insets)
+            }
         }
 
         voice = VoiceEngine(this, Tones(), ::sendToPage)
@@ -109,6 +127,17 @@ class MainActivity : Activity() {
         fun copy(text: String) = runOnUiThread {
             val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText("Padel diagnostics", text))
+        }
+
+        /** A link to a live match is for sending to someone, so hand it to the share menu. */
+        @JavascriptInterface
+        fun share(text: String) = runOnUiThread {
+            startActivity(
+                Intent.createChooser(
+                    Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text),
+                    null,
+                )
+            )
         }
     }
 
