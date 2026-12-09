@@ -59,9 +59,27 @@ In a terminal, in the repository folder, with your database URL:
 tools/check-rules.sh https://callscore-default-rtdb.europe-west1.firebasedatabase.app
 ```
 
-It sends real requests and should end with `all 28 checks passed`. If any line starts
-with `FAIL`, the rules were not pasted or published as they are in the file: go back to
-step 2. Each run leaves about 200 bytes of test data behind, which does no harm.
+It sends real requests and should end with `all 30 checks passed`. Each run leaves about
+200 bytes of test data behind, which does no harm. If a line starts with `FAIL`, what it
+means depends on the check:
+
+- **4 owner writes live (confirms both assumptions)**, **6 no proof after a correct one**
+  or **7 only a timestamp it can name**: stop here, and report it. These three are the
+  go/no-go for the whole design. They confirm that the database sees the proof sent in the
+  same request as the score, and that nobody can reuse an old proof. Without them sharing
+  cannot be made safe this way, and it has to change to Firebase's anonymous sign-in,
+  which is a change to the app, not to the setup.
+- **12 empty match and empty names accepted**: the database leaves out empty strings, so
+  a match with no points yet would be refused. Report it: the rules and the app need a
+  small change.
+- **12 a name of 40 Cyrillic letters accepted**: the database counts a name's length in
+  bytes rather than letters, so a name over 20 Cyrillic letters is refused. Report it.
+  Until it is fixed, keep names to 20 letters: while a match with a longer name is on the
+  board, its score stops on the web and the dot on **Share** stays amber, and once that
+  match is in the results, the results on the web stop following the phone until it is
+  deleted there. Live sharing of other matches carries on.
+- Any other check: usually the rules were not pasted or published as they are in the file.
+  Go back to step 2, then run the check again.
 
 Then build and install the app (see the README; keep the same keystore as before, or the
 old app must be uninstalled first and its share link is lost), tap **Share**, and open the link on
@@ -77,5 +95,5 @@ could fill the free storage or the 100 connections. To clear it:
    **x** (delete), and confirm. That deletes everything, including everyone's links.
 
 Nobody has to do anything afterwards. The next time an app shares, it finds its link
-missing, claims it again, and carries on with the same link. Results that were online
-are gone with the rest.
+missing, claims it again, and carries on with the same link. The results go from the web
+with the rest, but each phone still has its own, and puts them back with that first send.

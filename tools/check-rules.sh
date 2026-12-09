@@ -53,6 +53,9 @@ record() {
 LIVE="$(record)"
 LONG_P="$(printf '%*s' 4001 '' | tr ' ' A)"
 LONG_NAME="$(printf '%*s' 41 '' | tr ' ' x)"
+# Names are typed in Cyrillic, two bytes each in UTF-8. The rules allow 40
+# characters; if the database counted bytes, a name over 20 letters would fail.
+CYRILLIC_NAME="$(printf 'Я%.0s' {1..40})"
 LONG_MATCH_ID="$(printf '%*s' 41 '' | tr ' ' m)"
 
 # owner_live RECORD: the body the phone sends, the proof and a live record in one
@@ -96,12 +99,16 @@ check "11 keys can't be read: owners/<id>" 401 GET "/owners/$ID.json"
 check "11 keys can't be read: proof/<id>" 401 GET "/proof/$ID.json"
 check "12 empty match and empty names accepted" 200 PATCH /.json \
   "$(owner_live "$(record p='""' n='{"A":"","B":""}')")"
+check "12 a name of 40 Cyrillic letters accepted" 200 PATCH /.json \
+  "$(owner_live "$(record n="{\"A\":\"$CYRILLIC_NAME\",\"B\":\"\"}")")"
 check "13 bad shape refused: p AXB" 401 PATCH /.json "$(owner_live "$(record p='"AXB"')")"
 check "13 bad shape refused: fs C" 401 PATCH /.json "$(owner_live "$(record fs='"C"')")"
 check "13 bad shape refused: extra x" 401 PATCH /.json "$(owner_live "$(record extra=',"x":1')")"
 check "13 bad shape refused: fmt kind chess" 401 PATCH /.json \
   "$(owner_live "$(record fmt='{"kind":"chess"}')")"
 check "13 bad shape refused: n a string" 401 PATCH /.json "$(owner_live "$(record n='"x"')")"
+check "13 bad shape refused: history entry p AXB" 401 PATCH /.json \
+  "{$P,\"pub/$ID/history\":{\"m1\":$(record p='"AXB"' last='"fin":1')}}"
 check "14 over the limits refused: p of 4001" 401 PATCH /.json \
   "$(owner_live "$(record p="\"$LONG_P\"")")"
 check "14 over the limits refused: 41-character name" 401 PATCH /.json \

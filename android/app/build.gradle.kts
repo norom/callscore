@@ -49,8 +49,8 @@ android {
 /**
  * Stage the scoreboard into the APK.
  *
- * The wrapper deliberately has no INTERNET permission, so every file the page
- * loads has to be inside the APK.
+ * Every file the page loads has to be inside the APK: the app goes on the
+ * internet only to share the match, never for its own files.
  */
 val stageWebApp by tasks.registering(Copy::class) {
     val webRoot = rootProject.projectDir.parentFile
