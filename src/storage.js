@@ -8,12 +8,12 @@
  * value or has storage blocked must still show a working scoreboard.
  */
 
+import { parseFormat } from "./record.js";
+
 const KEY = "padel-audio";
 const TEAMS = new Set(["A", "B"]);
 
-const TENNIS = Object.freeze({ kind: "tennis" });
 const UNLIMITED = Object.freeze({ kind: "unlimited" });
-const DEFAULT_AMERICANO_TARGET = 24;
 
 const DEFAULT_FIRST_SERVER = "A";
 
@@ -26,25 +26,6 @@ export const EMPTY = Object.freeze({
   ended: false,
   touchLocked: false,
 });
-
-/**
- * Anything that is not a format this app knows how to play is treated as
- * tennis. A scoreboard that refuses to open because of a stored value is worse
- * than one that opens on the wrong format, which is one tap to correct. It is
- * tennis rather than the default for a fresh install because a stored match
- * without a format predates the others, and it must not reopen a decided result.
- */
-function parseFormat(value) {
-  if (!value || typeof value !== "object") return TENNIS;
-  if (value.kind === "unlimited") return UNLIMITED;
-  if (value.kind !== "americano") return TENNIS;
-
-  const target = Number(value.target);
-  return {
-    kind: "americano",
-    target: Number.isInteger(target) && target > 0 ? target : DEFAULT_AMERICANO_TARGET,
-  };
-}
 
 function readRaw(storage, key) {
   try {
