@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Callscore — live</title>
-<meta name="description" content="Courtside padel scoreboard scored by voice.">
+<meta name="description" content="A padel match, live as it is scored, and its past results.">
 <meta name="theme-color" content="#080d13">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,12 +15,15 @@
 </head>
 <body class="watch">
 
-<div class="board">
+<div class="board board--off">
 
   <header class="bar">
     <span class="format" id="format"></span>
     <span class="watch-status" id="watchStatus" role="status" aria-live="polite"></span>
   </header>
+
+  <!-- In place of the bar and the court while nothing is shared. -->
+  <p class="watch-off" id="watchOff" role="status" aria-live="polite"></p>
 
   <main class="court">
     <section class="side side--a" id="sideA">

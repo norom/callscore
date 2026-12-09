@@ -12,9 +12,9 @@ import { historyLine } from "./history.js";
 export const ASK_MS = 3000;
 
 /**
- * A confirming tap sooner than this after the question is ignored. The page
- * cannot be zoomed, so a double tap arrives as two clicks 100–200 ms apart,
- * and the second must not answer a question that was never read.
+ * A confirming tap sooner than this after the question is ignored. The app's
+ * page cannot be zoomed, so a double tap arrives as two clicks 100–200 ms
+ * apart, and the second must not answer a question that was never read.
  */
 export const ARM_MS = 500;
 

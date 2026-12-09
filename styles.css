@@ -1079,6 +1079,34 @@ html:has(.watch) {
   height: 100dvh;
 }
 
+/* Nothing shared right now: a message in place of the board, which would
+   otherwise read as a match being played, and the results move up. Only one
+   of the two status lines is ever shown, so only one is ever announced. */
+.watch-off {
+  display: none;
+}
+
+.watch .board--off {
+  height: auto;
+}
+
+.board--off .bar,
+.board--off .court {
+  display: none;
+}
+
+.board--off .watch-off {
+  display: block;
+  margin: 0;
+  padding: 56px 18px 48px;
+  border-bottom: 1px solid var(--rule);
+  text-align: center;
+  font-size: 20px;
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+}
+
 .watch-status {
   font-size: 12px;
   letter-spacing: 0.1em;

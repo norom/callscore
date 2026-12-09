@@ -1,3 +1,5 @@
+process.env.TZ = "UTC";
+
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -35,11 +37,22 @@ test("nothing at the link reads as not shared", () => {
 
 test("fresh, stale and unreachable", () => {
   assert.deepEqual(liveStatus({ live }, 1_000_000 + 59_000, true), { kind: "live" });
-  assert.deepEqual(liveStatus({ live }, 1_000_000 + 180_000, true), { kind: "stale", minutes: 3 });
+  assert.deepEqual(liveStatus({ live }, 1_000_000 + 180_000, true), { kind: "stale", minutes: 3, at: 1_000_000 });
   assert.equal(statusText({ kind: "stale", minutes: 3 }), "Last update 3 min ago");
   assert.deepEqual(liveStatus({ live }, 0, false), { kind: "unreachable" });
   assert.equal(statusText({ kind: "live" }), "Live");
   assert.equal(statusText({ kind: "unreachable" }), "Can't reach the score — retrying");
+});
+
+test("an old update reads in minutes, then hours, then as a date and time", () => {
+  const at = Date.UTC(2026, 11, 8, 19, 30);
+  const text = (minutes) => statusText(liveStatus({ live: { ...live, t: at } }, at + minutes * 60_000, true));
+  assert.equal(text(59), "Last update 59 min ago");
+  assert.equal(text(60), "Last update 1 h ago");
+  assert.equal(text(179), "Last update 2 h ago");
+  assert.equal(text(24 * 60 - 1), "Last update 23 h ago");
+  assert.equal(text(24 * 60), "Last update Tue 8 Dec, 19:30");
+  assert.equal(text(2880), "Last update Tue 8 Dec, 19:30");
 });
 
 test("a clock behind the server does not make a negative age", () => {
