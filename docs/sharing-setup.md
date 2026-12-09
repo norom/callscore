@@ -63,7 +63,8 @@ It sends real requests and should end with `all 28 checks passed`. If any line s
 with `FAIL`, the rules were not pasted or published as they are in the file: go back to
 step 2. Each run leaves about 200 bytes of test data behind, which does no harm.
 
-Then build and install the app (see the README), tap **Share**, and open the link on
+Then build and install the app (see the README; keep the same keystore as before, or the
+old app must be uninstalled first and its share link is lost), tap **Share**, and open the link on
 another phone.
 
 ## If someone fills the database with junk

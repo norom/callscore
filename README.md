@@ -177,3 +177,7 @@ Add `-Pemulator` to include the x86_64 library for an emulator.
 
 Needs JDK 17 and an Android SDK with platform 34; point `android/local.properties`
 at it with `sdk.dir=/path/to/android-sdk`. Requires Android 12 or newer.
+
+An update installs over the old version only if it is signed with the same key, so keep
+the same debug keystore. With a different key the old app must be uninstalled first, which
+clears the match in progress and the share link.
