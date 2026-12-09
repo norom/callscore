@@ -217,6 +217,15 @@ body {
   white-space: nowrap;
 }
 
+/* A long name gives way with an ellipsis rather than pushing the field wide. */
+.team-name {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
 /* Base size is an upper bound. The real size is measured at runtime against
    the widest string the slot can hold ("AD"), because the system font differs
    between devices and a tuned constant would overflow on some of them. */
@@ -392,6 +401,11 @@ body {
   border-radius: 8px;
   cursor: pointer;
   min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .control--a { background: var(--court-a); border-color: #1b4d78; }
