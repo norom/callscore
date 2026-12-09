@@ -53,6 +53,7 @@ record() {
 LIVE="$(record)"
 LONG_P="$(printf '%*s' 4001 '' | tr ' ' A)"
 LONG_NAME="$(printf '%*s' 41 '' | tr ' ' x)"
+LONG_MATCH_ID="$(printf '%*s' 41 '' | tr ' ' m)"
 
 # owner_live RECORD: the body the phone sends, the proof and a live record in one
 # PATCH at the root.
@@ -100,13 +101,20 @@ check "13 bad shape refused: fs C" 401 PATCH /.json "$(owner_live "$(record fs='
 check "13 bad shape refused: extra x" 401 PATCH /.json "$(owner_live "$(record extra=',"x":1')")"
 check "13 bad shape refused: fmt kind chess" 401 PATCH /.json \
   "$(owner_live "$(record fmt='{"kind":"chess"}')")"
+check "13 bad shape refused: n a string" 401 PATCH /.json "$(owner_live "$(record n='"x"')")"
 check "14 over the limits refused: p of 4001" 401 PATCH /.json \
   "$(owner_live "$(record p="\"$LONG_P\"")")"
 check "14 over the limits refused: 41-character name" 401 PATCH /.json \
   "$(owner_live "$(record n="{\"A\":\"$LONG_NAME\",\"B\":\"\"}")")"
+check "14 over the limits refused: 41-character history key" 401 PATCH /.json \
+  "{$P,\"pub/$ID/history/$LONG_MATCH_ID\":$(record last='"fin":1')}"
 check "15 owner writes history" 200 PATCH /.json \
   "{$P,\"pub/$ID/history\":{\"m1\":$(record last='"fin":1')}}"
 check "16 unknown child under the link refused" 401 PATCH /.json "{$P,\"pub/$ID/junk\":1}"
+check "16 link replaced by a string refused" 401 PATCH /.json "{$P,\"pub/$ID\":\"x\"}"
+check "16 history replaced by a string refused" 401 PATCH /.json "{$P,\"pub/$ID/history\":\"x\"}"
+# Deletes skip .validate, so only the write rule stands in the way of this one.
+check "17 stranger's delete refused (no proof)" 401 PATCH /.json "{\"pub/$ID\":null}"
 check "17 owner deletes (cleanup)" 200 PATCH /.json "{$P,\"pub/$ID\":null}"
 
 total=$((passed + failed))
