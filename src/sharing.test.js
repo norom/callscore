@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { createSharer, DEBOUNCE_MS, RETRY_MS } from "./sharing.js";
+import { createSharer, DEBOUNCE_MS, RETRY_MS, REQUEST_TIMEOUT_MS } from "./sharing.js";
 import { createShareStore } from "./share-store.js";
 import { createHistoryStore } from "./history.js";
 import { LINK_ID_LENGTH } from "./ids.js";
@@ -56,6 +56,9 @@ function fakeTimers() {
       }
       now = end;
     },
+    get pending() {
+      return pending.size;
+    },
   };
 }
 
@@ -63,18 +66,27 @@ const response = (status) => ({ status, ok: status >= 200 && status < 300 });
 
 /**
  * Answers each request with the next reply: a status, "throw" (no signal), or
- * "hold" (pending until release(status)). Running out of replies is a network
- * error, so an unexpected request shows up in `calls` rather than hanging.
+ * "hold" (pending until release(status), or until its signal aborts it, as a
+ * real fetch would). Running out of replies is a network error, so an
+ * unexpected request shows up in `calls` rather than hanging.
  */
 function fakeFetch(replies) {
   const calls = [];
   let held = null;
 
-  const fetch = (url, { method, body }) => {
-    calls.push({ url, method, body: JSON.parse(body) });
+  const fetch = (url, { method, body, signal }) => {
+    calls.push({ url, method, body: JSON.parse(body), signal });
     const reply = replies.shift();
     if (reply === undefined || reply === "throw") return Promise.reject(new TypeError("Failed to fetch"));
-    if (reply === "hold") return new Promise((resolve) => { held = resolve; });
+    if (reply === "hold") {
+      return new Promise((resolve, reject) => {
+        held = resolve;
+        signal?.addEventListener("abort", () => {
+          held = null;
+          reject(new DOMException("The operation was aborted.", "AbortError"));
+        });
+      });
+    }
     return Promise.resolve(response(reply));
   };
 
@@ -140,6 +152,7 @@ async function sharing(options = {}) {
 test("the timings are the spec's", () => {
   assert.equal(DEBOUNCE_MS, 1000);
   assert.deepEqual(RETRY_MS, [2000, 5000, 15000, 30000]);
+  assert.equal(REQUEST_TIMEOUT_MS, 15000);
 });
 
 test("off sends nothing", async () => {
@@ -422,4 +435,49 @@ test("coming online with nothing waiting to retry sends nothing extra", async ()
   assert.equal(calls.length, 0);
   timers.advance(1000); await settle();
   assert.equal(calls.length, 1);
+});
+
+test("a request that never answers is given up after 15 s, and the backoff takes over", async () => {
+  const { sharer, calls, timers } = await sharing({ replies: ["hold", 200] });
+  sharer.changed(); timers.advance(1000); await settle();
+  sharer.online(); await settle();
+  assert.equal(calls.length, 1, "online() leaves a request in flight alone");
+  timers.advance(REQUEST_TIMEOUT_MS - 1); await settle();
+  assert.equal(sharer.status(), "sending");
+  assert.equal(calls[0].signal.aborted, false);
+  timers.advance(1); await settle();
+  assert.equal(calls[0].signal.aborted, true);
+  assert.equal(sharer.status(), "retrying");
+  timers.advance(RETRY_MS[0] - 1); await settle(); assert.equal(calls.length, 1);
+  timers.advance(1); await settle(); assert.equal(calls.length, 2);
+  assert.equal(sharer.status(), "ok");
+});
+
+test("a request answered in time leaves no timer to abort it later", async () => {
+  const { sharer, calls, timers, release } = await sharing({ replies: ["hold"] });
+  sharer.changed(); timers.advance(1000); await settle();
+  sharer.online();
+  release(200); await settle();
+  assert.equal(timers.pending, 0);
+  timers.advance(60_000); await settle();
+  assert.equal(calls[0].signal.aborted, false);
+  assert.equal(calls.length, 1);
+  assert.equal(sharer.status(), "ok");
+});
+
+test("a claim or probe that never answers at the first share leaves sharing off", async () => {
+  const claim = setup({ replies: ["hold"] });
+  const started = claim.sharer.start(); await settle();
+  claim.timers.advance(REQUEST_TIMEOUT_MS);
+  assert.deepEqual(await started, { ok: false });
+  assert.equal(claim.shareStore.load().mode, "off");
+  assert.equal(claim.sharer.status(), "off");
+  assert.equal(claim.calls.length, 1);
+
+  const probe = setup({ replies: [401, "hold"] });
+  const probing = probe.sharer.start(); await settle();
+  probe.timers.advance(REQUEST_TIMEOUT_MS);
+  assert.deepEqual(await probing, { ok: false });
+  assert.deepEqual(pickMode(probe.shareStore.load()), { claimed: false, mode: "off" });
+  assert.deepEqual(probe.calls.map((c) => c.method), ["PUT", "PATCH"]);
 });
