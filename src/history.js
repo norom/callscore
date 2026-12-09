@@ -68,6 +68,14 @@ export function removeEntry(entries, id) {
 
 const pad = (n) => String(n).padStart(2, "0");
 
+/**
+ * "Tue 8 Dec" and "19:30", in the phone's own time zone. Formatted by hand
+ * rather than with Intl or toLocale*: a WebView's locale would change what
+ * the line says.
+ */
+export const dayText = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+export const clockText = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
 function lengthText(t0, t1) {
   if (!Number.isFinite(t0) || !Number.isFinite(t1)) return "";
   const minutes = Math.round((t1 - t0) / 60000);
@@ -90,10 +98,7 @@ function formatText(format) {
   return format.kind === "unlimited" ? "Unlimited sets" : "Best of 3";
 }
 
-/**
- * One line of the history, as text. Formatted by hand rather than with Intl or
- * toLocale*: a WebView's locale would change what the line says.
- */
+/** One line of the history, as text. */
 export function historyLine(entry) {
   const match = fromWire(entry);
   const outcome = outcomeOf(match);
@@ -106,8 +111,8 @@ export function historyLine(entry) {
 
   return {
     id: match.matchId,
-    date: `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`,
-    time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
+    date: dayText(d),
+    time: clockText(d),
     length: lengthText(match.firstAt, match.lastAt),
     left: teamName(match.names, "A"),
     right: teamName(match.names, "B"),

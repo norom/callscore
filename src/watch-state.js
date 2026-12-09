@@ -7,6 +7,7 @@
  */
 
 import { fromWire } from "./record.js";
+import { clockText, dayText } from "./history.js";
 
 const ID_PATTERN = /^[A-Za-z0-9_-]{16,40}$/;
 
@@ -63,8 +64,16 @@ export function liveStatus(doc, nowMs, connected) {
   if (!fromWire(live)) return { kind: "off" };
 
   const age = Number.isFinite(live.t) ? Math.max(0, nowMs - live.t) : 0;
-  if (age > STALE_MS) return { kind: "stale", minutes: Math.floor(age / 60_000) };
+  if (age > STALE_MS) return { kind: "stale", minutes: Math.floor(age / 60_000), at: live.t };
   return { kind: "live" };
+}
+
+/** Minutes for the first hour, then hours, then, after a day, when it was. */
+function sinceText({ minutes, at }) {
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} h ago`;
+  const d = new Date(at);
+  return `${dayText(d)}, ${clockText(d)}`;
 }
 
 export function statusText(status) {
@@ -72,7 +81,7 @@ export function statusText(status) {
     case "live":
       return "Live";
     case "stale":
-      return `Last update ${status.minutes} min ago`;
+      return `Last update ${sinceText(status)}`;
     case "unreachable":
       return "Can't reach the score — retrying";
     default:
