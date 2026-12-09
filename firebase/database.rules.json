@@ -1,0 +1,75 @@
+{
+  "rules": {
+    "owners": {
+      "$id": {
+        ".write": "!data.exists() && $id.length >= 16 && $id.length <= 40 && newData.isString() && newData.val().length >= 32 && newData.val().length <= 64"
+      }
+    },
+    "proof": {
+      "$id": {
+        "$key": {
+          ".write": "root.child('owners').child($id).exists() && $key === root.child('owners').child($id).val() && newData.val() === now"
+        }
+      }
+    },
+    "pub": {
+      "$id": {
+        ".read": true,
+        ".write": "root.child('owners').child($id).exists() && newData.parent().parent().child('proof').child($id).child(root.child('owners').child($id).val()).val() === now",
+        "live": {
+          ".validate": "newData.hasChildren(['v', 'id', 'p', 'fs', 'fmt', 'sw', 'ae', 'end', 't'])",
+          "v":   { ".validate": "newData.val() === 1" },
+          "id":  { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "p":   { ".validate": "newData.isString() && newData.val().length <= 4000 && newData.val().matches(/^[AB]*$/)" },
+          "fs":  { ".validate": "newData.val() === 'A' || newData.val() === 'B'" },
+          "fmt": {
+            ".validate": "newData.hasChild('kind')",
+            "kind":   { ".validate": "newData.val() === 'unlimited' || newData.val() === 'tennis' || newData.val() === 'americano'" },
+            "target": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 99" },
+            "$other": { ".validate": false }
+          },
+          "sw":  { ".validate": "newData.isBoolean()" },
+          "ae":  { ".validate": "newData.isBoolean()" },
+          "end": { ".validate": "newData.isBoolean()" },
+          "n": {
+            "A": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "B": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "$other": { ".validate": false }
+          },
+          "t0":  { ".validate": "newData.isNumber()" },
+          "t1":  { ".validate": "newData.isNumber()" },
+          "t":   { ".validate": "newData.val() === now" },
+          "$other": { ".validate": false }
+        },
+        "history": {
+          "$matchId": {
+            ".validate": "newData.hasChildren(['v', 'id', 'p', 'fs', 'fmt', 'sw', 'ae', 'end'])",
+            "v":   { ".validate": "newData.val() === 1" },
+            "id":  { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "p":   { ".validate": "newData.isString() && newData.val().length <= 4000 && newData.val().matches(/^[AB]*$/)" },
+            "fs":  { ".validate": "newData.val() === 'A' || newData.val() === 'B'" },
+            "fmt": {
+              ".validate": "newData.hasChild('kind')",
+              "kind":   { ".validate": "newData.val() === 'unlimited' || newData.val() === 'tennis' || newData.val() === 'americano'" },
+              "target": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 99" },
+              "$other": { ".validate": false }
+            },
+            "sw":  { ".validate": "newData.isBoolean()" },
+            "ae":  { ".validate": "newData.isBoolean()" },
+            "end": { ".validate": "newData.isBoolean()" },
+            "n": {
+              "A": { ".validate": "newData.isString() && newData.val().length <= 40" },
+              "B": { ".validate": "newData.isString() && newData.val().length <= 40" },
+              "$other": { ".validate": false }
+            },
+            "t0":  { ".validate": "newData.isNumber()" },
+            "t1":  { ".validate": "newData.isNumber()" },
+            "fin": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
