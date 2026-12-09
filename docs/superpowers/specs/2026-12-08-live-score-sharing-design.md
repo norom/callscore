@@ -1,6 +1,6 @@
 # Callscore — live score, past results and team names on the web
 
-*Design, 2026-12-08 / 09. Status: written, waiting for approval.*
+*Design, 2026-12-08 / 09. Status: approved and implemented.*
 
 ## Why
 
@@ -186,7 +186,11 @@ and a viewer page updated on Pages works with older apps as long as `v` is under
   while sharing is on, and once when sharing is turned on. A "history changed since the last
   upload" flag is saved, so a change made while sharing was off, or not yet landed, goes up
   next time. *(Claude's call: replacing the whole list makes deletions and the 50-entry cap
-  mirror themselves, and history changes only a few times a match.)*
+  mirror themselves, and history changes only a few times a match.)* It travels with the
+  live record until such a request fails or is refused; then the live record (or Stop
+  sharing's delete) goes alone, and the history in its own request once that has landed,
+  so a history that will not go up never holds up the board or a stop. A refused history
+  is sent again only when it changes. *(Added after the final review.)*
 - **In the app:** a **Results** list, reachable from the Share sheet and from the New
   match sheet, newest first, the same lines the web shows, each with a delete, plus
   **Delete all results**. Deleting asks first. While sharing is off, the list says that
@@ -269,7 +273,8 @@ review), refusing any write to an id nobody has claimed, refusing writes to `pro
 to list `/pub`, refusing to read `/owners` and `/proof`, refusing a badly shaped record and
 history entry, refusing an oversized `p`, an over-long name and an over-long history key, refusing an
 unknown child under `pub/$id`, refusing to replace `pub/$id` or `history` with a string,
-accepting an empty match and empty names, refusing a stranger's delete, and deleting with
+accepting an empty match and empty names, accepting a name of 40 Cyrillic letters (the
+database counts letters, not bytes), refusing a stranger's delete, and deleting with
 the proof. (A write in the same millisecond as the owner's cannot be timed from outside,
 so that one rule is not checked.) It deletes the `pub` data it made; the rules
 allow no deletion of `owners` and `proof`, so each run leaves about 200 bytes behind,

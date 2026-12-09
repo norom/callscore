@@ -59,8 +59,9 @@ now, also after **New match**. It looks like
 nobody signs in. Clearing the app's data or uninstalling it makes a new link.
 
 What viewers see is the same board without buttons, updating within a second or two, with
-a line that says whether it is **Live**, how long ago the last update was, **Not shared
-right now**, or that the score cannot be reached. Below it are the past results.
+a line that says whether it is **Live**, how long ago the last update was, or that the
+score cannot be reached. While nothing is shared, **Not shared right now** takes the
+board's place. Below it are the past results.
 
 While sharing is on, the dot on the button is green when the last send landed and amber
 while it is sending or retrying. With no signal the app scores as usual and sends when the
@@ -91,8 +92,10 @@ web list always follows the phone's.
 delete them. And because **Stop sharing** files a match still in play, to clear the web
 completely: **New match**, then **Delete all results**, then **Stop sharing**.
 
-Results stay online after uninstalling, with the team names in them: use **Delete all
-results** first. After that only the owner of the Firebase project can remove them.
+Results stay online after uninstalling, with the team names in them, so clear them first.
+A delete reaches the web only while sharing is on, so with sharing on (tap **Share** if it
+is off): **New match**, **Delete all results**, then **Stop sharing**. After uninstalling,
+only the owner of the Firebase project can remove them.
 
 ## Limits and risks
 
@@ -127,9 +130,9 @@ public, as this repository is; the rules, not secrecy, are what protect it.
 | `src/board.js`, `src/board-ui.js` | The board worked out from a match, and drawn from that, shared by the app and the viewer page |
 | `src/history.js` | The results of past matches, kept on the phone: when a match is filed, the last 50 |
 | `src/results-ui.js` | The list of results, with delete in the app and without it on the viewer page |
-| `src/firebase.js` | The requests to the database: claim a link, send, delete, with a time limit on each |
+| `src/firebase.js` | The requests to the database: claim a link, send, delete |
 | `src/share-store.js`, `src/share-config.js` | What is saved about sharing (id, key, mode); the database address and the viewer link |
-| `src/sharing.js` | The sender: after each change, sends the match, retries when it fails, and keeps trying to stop |
+| `src/sharing.js` | The sender: after each change, sends the match, with a time limit on each request; retries when it fails, sends the history apart when it holds the match up, and keeps trying to stop |
 | `src/ui.js`, `src/app.js`, `index.html`, `styles.css` | The screen and its wiring |
 | `watch.html`, `src/watch.js`, `src/watch-state.js` | The page friends open: one live connection to the database, board and results |
 | `firebase/database.rules.json`, `tools/check-rules.sh` | The database rules, and a check that they hold against a real database |
