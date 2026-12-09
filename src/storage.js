@@ -2,7 +2,8 @@
  * Local persistence.
  *
  * Only the point list, who served first, the format, which way round the
- * board is, whether the match was ended by hand and whether touch is locked are
+ * board is, whether the match was ended by hand, whether touch is locked, the
+ * match id, the team names and the times of the first and last point are
  * stored — everything else on the scoreboard is derived, so this stays small and cheap to write on every
  * point. Storage is treated as untrusted: a courtside phone that half-wrote a
  * value or has storage blocked must still show a working scoreboard.
