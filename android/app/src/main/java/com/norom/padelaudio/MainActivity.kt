@@ -68,6 +68,18 @@ class MainActivity : Activity() {
                     view: WebView,
                     request: WebResourceRequest
                 ): WebResourceResponse? = assetLoader.shouldInterceptRequest(request.url)
+
+                /**
+                 * Only the app's own pages open here. Any other page would be
+                 * handed PadelNative and what was heard, and the app can reach
+                 * the internet now, so a link that strays is refused rather
+                 * than followed. Requests from the page (the share) are not
+                 * navigations and never come through here.
+                 */
+                override fun shouldOverrideUrlLoading(
+                    view: WebView,
+                    request: WebResourceRequest
+                ): Boolean = !request.url.toString().startsWith("$origin/")
             }
 
             settings.javaScriptEnabled = true

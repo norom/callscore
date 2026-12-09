@@ -90,7 +90,10 @@ function setsText(match) {
     const { A, B } = stateOf(match).points;
     return `${A}:${B}`;
   }
-  return setScores(stateOf(match)).map((s) => `${s.A}:${s.B}`).join(" ");
+  // Before the first game is won there are no games to list, but a line with
+  // no score in it reads as a fault: it shows the set in play, at 0:0.
+  const sets = setScores(stateOf(match));
+  return sets.length === 0 ? "0:0" : sets.map((s) => `${s.A}:${s.B}`).join(" ");
 }
 
 function formatText(format) {

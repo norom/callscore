@@ -96,7 +96,12 @@ export function createStore(storage, key = KEY) {
       return read();
     },
 
-    /** `at` is when the latest point was played; it dates the match's first and last point. */
+    /**
+     * `at` is when the latest point was played; it dates the match's first and
+     * last point. The first is set only when the match had no points before:
+     * a match saved by v0.3.0, which kept no times, would otherwise date its
+     * start from the first point after the update. It has no length instead.
+     */
     savePoints(points, at) {
       const current = read();
       let { firstAt, lastAt } = current;
@@ -104,7 +109,7 @@ export function createStore(storage, key = KEY) {
         firstAt = null;
         lastAt = null;
       } else if (Number.isFinite(at)) {
-        firstAt = firstAt ?? at;
+        if (current.points.length === 0) firstAt = at;
         lastAt = at;
       }
       write({ ...current, points: [...points], firstAt, lastAt });

@@ -249,6 +249,16 @@ test("hostile names and ids are cleaned", () => {
   assert.equal(loaded.firstAt, null);
 });
 
+test("a v0.3.0 match played on after the update gets no start time, so no length", () => {
+  const old = '{"points":["A","B"],"firstServer":"A","format":{"kind":"unlimited"},"swapped":false,"autoEnds":false,"ended":false,"touchLocked":false}';
+  const storage = fakeStorage({ "padel-audio": old });
+  createStore(storage).savePoints([..."ABA"], 5000);
+  assert.deepEqual(pick(createStore(storage).load()), { firstAt: null, lastAt: 5000 });
+  createStore(storage).savePoints([], 6000);
+  createStore(storage).savePoints(["B"], 7000);
+  assert.deepEqual(pick(createStore(storage).load()), { firstAt: 7000, lastAt: 7000 });
+});
+
 test("a non-finite time leaves the times alone, and the id is saved on its own", () => {
   const storage = fakeStorage();
   const store = createStore(storage);
