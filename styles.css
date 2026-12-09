@@ -215,15 +215,24 @@ body {
   text-transform: uppercase;
   color: var(--ink-soft);
   white-space: nowrap;
+  /* A row that never outgrows its side: the name gives way, the dot stays. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  min-width: 0;
 }
 
 /* A long name gives way with an ellipsis rather than pushing the field wide. */
 .team-name {
-  display: inline-block;
-  max-width: 100%;
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  vertical-align: bottom;
+}
+
+.team .serve {
+  flex: none;
 }
 
 /* Base size is an upper bound. The real size is measured at runtime against
