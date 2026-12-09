@@ -244,13 +244,17 @@ who knows the key:
   the whole branch.
 - `pub/$id`: read true; write only if `owners/$id` exists and
   `newData.parent().parent().child('proof').child($id).child(root.child('owners').child($id).val())`
-  equals `now`.
+  equals `now`, and the proof stored *before* this write is not `now`. The last part
+  refuses a stranger's write that lands in the same server millisecond as the owner's, when
+  the owner's fresh proof would otherwise vouch for it.
 - Validation of `live` and of each `history/$matchId`: `p` is a string of `A` and `B`
   (`.matches(/^[AB]*$/)` and `length <= 4000`), `fs` is `A` or `B`, `fmt.kind` is one of
   the three formats, `fmt.target` is a positive number when present, the booleans are
   booleans, each name is a string of at most 40 characters, `id`, `t0`, `t1` and `fin` have
   the expected types, `t` is `now` on `live`, and any other child is rejected. Anything
-  under `pub/$id` other than `live` and `history` is rejected.
+  under `pub/$id` other than `live` and `history` is rejected. `$matchId` is at most 40
+  characters. `pub/$id`, `pub/$id/history` and `n` must have children, so none can be
+  replaced by a string or a number.
 
 *(Claude's call, after two builder reviews found holes in the earlier proof layouts. Same
 intent: only the phone holding the key can change its link.)*
@@ -263,8 +267,11 @@ one**, **refusing a write that only refreshes a timestamp it can name** (both ho
 review), refusing any write to an id nobody has claimed, refusing writes to `proof` or
 `proof/<id>` as a whole, refusing a second claim of an existing id, refusing
 to list `/pub`, refusing to read `/owners` and `/proof`, refusing a badly shaped record and
-history entry, refusing an oversized `p` and an over-long name, refusing an unknown child
-under `pub/$id`, and deleting with the proof. It deletes the `pub` data it made; the rules
+history entry, refusing an oversized `p`, an over-long name and an over-long history key, refusing an
+unknown child under `pub/$id`, refusing to replace `pub/$id` or `history` with a string,
+accepting an empty match and empty names, refusing a stranger's delete, and deleting with
+the proof. (A write in the same millisecond as the owner's cannot be timed from outside,
+so that one rule is not checked.) It deletes the `pub` data it made; the rules
 allow no deletion of `owners` and `proof`, so each run leaves about 200 bytes behind,
 which is accepted *(Claude's call: no admin secret to set up and keep)*. **Whether
 `newData.parent()` sees the other half of a multi-location update, and whether `now` equals
