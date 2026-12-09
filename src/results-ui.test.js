@@ -3,7 +3,7 @@ process.env.TZ = "UTC";
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { ASK_MS, askFirst, resultParts } from "./results-ui.js";
+import { ARM_MS, ASK_MS, askFirst, resultParts } from "./results-ui.js";
 import { entryOf } from "./history.js";
 
 const at = Date.UTC(2026, 11, 8, 19, 30);
@@ -45,6 +45,7 @@ function fakes() {
     clearTimeout: (t) => {
       pending = pending.filter((p) => p !== t);
     },
+    now: () => now,
     advance(ms) {
       now += ms;
       const due = pending.filter((p) => p.at <= now);
@@ -93,4 +94,23 @@ test("unanswered, the question goes away and the next tap asks again", () => {
   button.click();
   assert.equal(acted, 0);
   assert.equal(button.textContent, "Delete?");
+});
+
+test("a double tap only asks: the confirming tap must come a moment later", () => {
+  const { button, timers } = fakes();
+  let acted = 0;
+  askFirst(button, () => acted++, timers);
+
+  button.click();
+  timers.advance(100);
+  button.click();
+  assert.equal(acted, 0);
+  assert.equal(button.textContent, "Delete?");
+  assert.ok(button.asking());
+
+  timers.advance(600); // 700 ms after the question
+  assert.ok(700 >= ARM_MS);
+  button.click();
+  assert.equal(acted, 1);
+  assert.equal(button.textContent, "Delete all results");
 });
