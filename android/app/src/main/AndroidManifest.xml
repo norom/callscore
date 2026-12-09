@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- No network permission: every file is served from the APK and speech is
-         recognised on the device, so the scoreboard never touches the internet. -->
+    <!-- The app connects to nothing until Share is tapped. While sharing is on
+         it sends only the match and its results to the Firebase database named
+         in src/share-config.js. The network-state permission is what lets the
+         page know the signal has returned, so it can send what it held back.
+         Speech is still recognised on the device. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- The microphone, and the right to steer it: reaching the earbuds' mic
          means putting the audio system in communication mode and naming them as
